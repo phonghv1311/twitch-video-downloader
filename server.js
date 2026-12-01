@@ -3,7 +3,7 @@
  * Twitch Video & Clip Downloader Web Application Server
  * Built with native Node.js (Zero external npm dependencies)
  * Tích hợp Tìm kiếm/Lọc Category & Views, Tải hàng loạt vào 1 Folder,
- * Cắt đoạn Min/Max và Xuất chuẩn CapCut 16:9 (1080p & 2K).
+ * Xuất chuẩn CapCut 16:9 (1080p & 2K).
  */
 
 const http = require('http');
@@ -16,10 +16,9 @@ const {
   getClipInfo,
   getVodInfo,
   getChannelLatestVod,
-  getLiveChannelInfo,
   searchTwitchVideosAndClips,
-  parseTimeToSeconds,
   POPULAR_CATEGORIES,
+  GAME_CATEGORIES,
   COUNTRY_OPTIONS
 } = require('./lib/twitch');
 const { checkFfmpegInstalled } = require('./lib/ffmpeg');
@@ -27,7 +26,65 @@ const { globalTaskManager, DEFAULT_DOWNLOAD_DIR } = require('./lib/task-manager'
 
 const INITIAL_PORT = parseInt(process.env.PORT || '3080', 10);
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const OUTPUTS_DIR = path.join(PUBLIC_DIR, 'outputs');
+
+function twitchSource(item) {
+  let target = item;
+  if (typeof item === 'string') {
+    try { target = parseTwitchUrl(item); }
+    catch { return null; }
+  }
+  const id = target?.type === 'channel' ? target.broadcasterLogin || target.login || target.id : target?.slug || target?.id;
+  if (typeof id !== 'string') return null;
+  if (target.type === 'vod' && /^\d+$/.test(id)) return { type: 'vod', id };
+  if (target.type === 'clip' && /^[\w-]+$/.test(id)) return { type: 'clip', id };
+  if (target.type === 'channel' && /^\w+$/.test(id)) return { type: 'channel', id };
+  return null;
+}
+
+async function resolveTwitchSource(source, resolution) {
+  if (!source) throw new Error('Video Twitch không hợp lệ.');
+  const info = source.type === 'clip' ? await getClipInfo(source.id)
+    : source.type === 'channel' ? await getChannelLatestVod(source.id) : await getVodInfo(source.id);
+  const chosen = info.qualities?.find(quality => quality.id === resolution) || info.qualities?.[0];
+  if (!chosen?.url) throw new Error('Không tìm thấy URL tải video.');
+  return {
+    type: info.type, sourceId: info.slug || info.id, title: info.title, broadcaster: info.broadcaster,
+    game: info.game, thumbnailUrl: info.thumbnailUrl, duration: info.durationSeconds, quality: chosen.label,
+    twitchSource: twitchSource({ type: info.type, id: info.slug || info.id }) || source,
+    [info.type === 'clip' ? 'downloadUrl' : 'subM3u8Url']: chosen.url
+  };
+}
+
+function safeRelativePath(root, relative) {
+  const parts = relative.split(/[\\/]/);
+  if (parts.some(part => !part || part.startsWith('.') || part.includes(':') || part.includes('\0'))) return null;
+  const resolved = path.resolve(root, ...parts);
+  const relation = path.relative(root, resolved);
+  return relation && !relation.startsWith('..') && !path.isAbsolute(relation) ? resolved : null;
+}
+
+async function storageWritable() {
+  let directory = globalTaskManager.outputsDir;
+  for (;;) {
+    try {
+      if (!(await fs.promises.stat(directory)).isDirectory()) return false;
+      await fs.promises.access(directory, fs.constants.W_OK);
+      return true;
+    } catch (error) {
+      const parent = path.dirname(directory);
+      if (error.code !== 'ENOENT' || parent === directory) return false;
+      directory = parent;
+    }
+  }
+}
+
+const taskIdPattern = /^[\w-]+$/;
+
+function legacyMediaKey({ type, title, broadcaster, thumbnailUrl }, duration) {
+  if (!title || !broadcaster || !thumbnailUrl) return null;
+  const thumbnail = thumbnailUrl.split('?')[0].replace(/-\d+x\d+(?=\.[a-z]+$)/i, '');
+  return JSON.stringify([type, title, broadcaster, duration, thumbnail]);
+}
 
 // Khởi chạy dọn dẹp các file cũ hơn 24 giờ
 globalTaskManager.cleanOldTasks().catch(() => {});
@@ -96,19 +153,25 @@ function serveStaticFile(req, res, filePath) {
     const totalSize = stats.size;
     const rangeHeader = req.headers.range;
 
-    if (rangeHeader) {
-      const parts = rangeHeader.replace(/bytes=/, '').split('-');
-      const start = parseInt(parts[0], 10);
-      const end = parts[1] ? parseInt(parts[1], 10) : totalSize - 1;
+    const sendFile = options => {
+      if (req.method === 'HEAD') return res.end();
+      const stream = fs.createReadStream(filePath, options);
+      stream.once('error', error => res.destroy(error));
+      res.once('close', () => stream.destroy());
+      stream.pipe(res);
+    };
 
-      if (start >= totalSize || end >= totalSize) {
+    if (rangeHeader) {
+      const range = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader);
+      const start = range?.[1] ? Number(range[1]) : Math.max(0, totalSize - Number(range?.[2]));
+      const end = range?.[1] && range[2] ? Math.min(Number(range[2]), totalSize - 1) : totalSize - 1;
+
+      if (!range || (!range[1] && !range[2]) || start >= totalSize || end < start) {
         res.writeHead(416, { 'Content-Range': `bytes */${totalSize}` });
         return res.end();
       }
 
       const chunkSize = (end - start) + 1;
-      const fileStream = fs.createReadStream(filePath, { start, end });
-
       res.writeHead(206, {
         'Content-Range': `bytes ${start}-${end}/${totalSize}`,
         'Accept-Ranges': 'bytes',
@@ -116,7 +179,7 @@ function serveStaticFile(req, res, filePath) {
         'Content-Type': contentType,
         'Access-Control-Allow-Origin': '*'
       });
-      fileStream.pipe(res);
+      sendFile({ start, end });
     } else {
       const isDownload = req.url.includes('download=1');
       const fileName = path.basename(filePath);
@@ -132,14 +195,16 @@ function serveStaticFile(req, res, filePath) {
       }
 
       res.writeHead(200, headers);
-      fs.createReadStream(filePath).pipe(res);
+      sendFile();
     }
   });
 }
 
 async function requestHandler(req, res) {
   const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const pathname = decodeURIComponent(parsedUrl.pathname);
+  let pathname;
+  try { pathname = decodeURIComponent(parsedUrl.pathname); }
+  catch { return sendJSON(res, 400, { error: 'Đường dẫn không hợp lệ.' }); }
 
   // CORS preflight
   if (req.method === 'OPTIONS') {
@@ -164,22 +229,55 @@ async function requestHandler(req, res) {
       status: 'ok',
       ffmpeg: ffmpegStatus,
       port: INITIAL_PORT,
-      downloadDir: DEFAULT_DOWNLOAD_DIR,
+      downloadDir: globalTaskManager.outputsDir,
+      storageAvailable: await storageWritable(),
       popularCategories: POPULAR_CATEGORIES,
+      gameCategories: GAME_CATEGORIES,
       countryOptions: COUNTRY_OPTIONS,
       uptime: process.uptime()
     });
+  }
+
+  if (req.method === 'POST' && pathname === '/api/storage') {
+    const origin = req.headers.origin;
+    if (origin && origin !== `http://${req.headers.host}` && origin !== `https://${req.headers.host}`) {
+      return sendJSON(res, 403, { error: 'Chỉ được đổi thư mục từ ứng dụng này.' });
+    }
+    if (!req.headers['content-type']?.startsWith('application/json')) {
+      return sendJSON(res, 415, { error: 'Yêu cầu JSON không hợp lệ.' });
+    }
+    try {
+      const { downloadDir } = await readJSONBody(req);
+      return sendJSON(res, 200, { success: true, downloadDir: await globalTaskManager.setDownloadDirectory(downloadDir) });
+    } catch (error) {
+      return sendJSON(res, 400, { error: error.message });
+    }
   }
 
   // 3. YÊU CẦU 1: API Tìm kiếm & Lọc video/clip theo Category, Streamer, Thời lượng (< hoặc > X giờ), Lượt xem
   if (req.method === 'POST' && pathname === '/api/search') {
     try {
       const body = await readJSONBody(req);
-      const searchResult = await searchTwitchVideosAndClips(body);
+      const history = await globalTaskManager.getTaskHistory();
+      const downloadedIds = new Set();
+      const legacyDownloads = new Set();
+      const downloaded = [...await globalTaskManager.getDownloadedVideos(), ...history.filter(task => task.status === 'completed')];
+      for (const task of downloaded) {
+        if (task.sourceId) {
+          downloadedIds.add(`${task.type}:${task.sourceId}`);
+        } else {
+          const key = legacyMediaKey(task, task.duration);
+          if (key) legacyDownloads.add(key);
+        }
+      }
+      const searchResult = await searchTwitchVideosAndClips(body, item =>
+        !downloadedIds.has(`${item.type}:${item.id}`) &&
+        !legacyDownloads.has(legacyMediaKey(item, item.durationSeconds))
+      );
       return sendJSON(res, 200, { success: true, ...searchResult });
     } catch (err) {
       console.error('[API /api/search Error]', err);
-      return sendJSON(res, 500, { error: err.message });
+      return sendJSON(res, err.code === 'TWITCH_SERVICE_UNAVAILABLE' ? 503 : 500, { error: err.message });
     }
   }
 
@@ -223,10 +321,10 @@ async function requestHandler(req, res) {
         return sendJSON(res, 400, { error: 'Tham số tải không hợp lệ. Cần có type và URL tải.' });
       }
 
-      // Yêu cầu 1: Chỉ 1 luồng tải duy nhất
-      // Yêu cầu 3: Xóa chức năng Time Trimming
       const task = await globalTaskManager.createTask({
         type: body.type,
+        sourceId: body.sourceId,
+        twitchSource: twitchSource({ type: body.type, id: body.sourceId }),
         title: body.title,
         broadcaster: body.broadcaster,
         game: body.game,
@@ -234,11 +332,13 @@ async function requestHandler(req, res) {
         duration: body.duration,
         format: body.format || 'mp4',
         resolution: body.resolution || '1080p', // 1080p hoặc 2k
+        videoEdit: body.videoEdit || (body.fastExport === true ? null : {}),
+        fastExport: body.fastExport,
         qualityLabel: body.qualityLabel,
         targetFolder: body.targetFolder || '',   // Thư mục gom nhóm
         downloadUrl: body.downloadUrl,
         subM3u8Url: body.subM3u8Url,
-        concurrency: 1
+        concurrency: body.concurrency
       });
 
       return sendJSON(res, 201, { success: true, taskId: task.id, metadata: task });
@@ -254,65 +354,29 @@ async function requestHandler(req, res) {
       const body = await readJSONBody(req);
       const { items = [], targetFolder = 'CapCut_Batch', resolution = '1080p', format = 'mp4' } = body;
 
-      if (!items || items.length === 0) {
+      if (!Array.isArray(items) || items.length === 0) {
         return sendJSON(res, 400, { error: 'Danh sách video tải hàng loạt rỗng.' });
       }
 
-      // Khởi tạo thông tin chi tiết (lấy subM3u8Url hoặc directUrl) cho từng item
-      const resolvedItems = [];
-      for (const item of items) {
-        try {
-          if (item.type === 'clip') {
-            const clipInfo = await getClipInfo(item.id || item.slug);
-            const chosen = (clipInfo.qualities || [])[0] || {};
-            resolvedItems.push({
-              type: 'clip',
-              title: clipInfo.title,
-              broadcaster: clipInfo.broadcaster,
-              game: clipInfo.game,
-              thumbnailUrl: clipInfo.thumbnailUrl,
-              duration: clipInfo.durationSeconds,
-              downloadUrl: chosen.url,
-              qualityLabel: resolution === '2k' ? '2K QHD (CapCut)' : '1080p Full HD (CapCut)'
-            });
-          } else if (item.type === 'channel') {
-            const vodInfo = await getChannelLatestVod(item.broadcasterLogin || item.login || item.id);
-            const chosen = (vodInfo.qualities || [])[0] || {};
-            resolvedItems.push({
-              type: 'vod',
-              title: vodInfo.title,
-              broadcaster: vodInfo.broadcaster,
-              game: vodInfo.game,
-              thumbnailUrl: vodInfo.thumbnailUrl,
-              duration: vodInfo.durationSeconds,
-              subM3u8Url: chosen.url,
-              qualityLabel: resolution === '2k' ? '2K QHD (CapCut)' : '1080p Full HD (CapCut)'
-            });
-          } else {
-            const vodInfo = await getVodInfo(item.id);
-            const chosen = (vodInfo.qualities || [])[0] || {};
-            resolvedItems.push({
-              type: 'vod',
-              title: vodInfo.title,
-              broadcaster: vodInfo.broadcaster,
-              game: vodInfo.game,
-              thumbnailUrl: vodInfo.thumbnailUrl,
-              duration: vodInfo.durationSeconds,
-              subM3u8Url: chosen.url,
-              qualityLabel: resolution === '2k' ? '2K QHD (CapCut)' : '1080p Full HD (CapCut)'
-            });
-          }
-        } catch (itemErr) {
-          console.warn(`[Batch] Bỏ qua mục ${item.id}:`, itemErr.message);
-        }
-      }
+      const queuedItems = items.map(item => {
+        const source = twitchSource(item);
+        return {
+          type: source?.type === 'channel' ? 'vod' : source?.type || item?.type,
+          title: typeof item === 'string' ? item : item?.title,
+          thumbnailUrl: item?.thumbnailUrl,
+          twitchSource: source || undefined,
+          resolveSource: () => resolveTwitchSource(source, resolution)
+        };
+      });
 
       const batchResult = await globalTaskManager.createBatchTasks({
-        items: resolvedItems,
+        items: queuedItems,
         targetFolder,
         resolution,
         format,
-        concurrency: 1
+        videoEdit: body.videoEdit || (body.fastExport === true ? null : {}),
+        fastExport: body.fastExport,
+        concurrency: body.concurrency
       });
 
       return sendJSON(res, 201, batchResult);
@@ -322,9 +386,40 @@ async function requestHandler(req, res) {
     }
   }
 
+  const retryMatch = /^\/api\/tasks\/([\w-]+)\/retry$/.exec(pathname);
+  if (req.method === 'POST' && retryMatch) {
+    const previous = await globalTaskManager.readMetadata(retryMatch[1]);
+    if (!previous) return sendJSON(res, 404, { error: 'Không tìm thấy tác vụ.' });
+    const source = twitchSource(previous.twitchSource || { type: previous.type, id: previous.sourceId });
+    if (!source || !['failed', 'cancelled'].includes(previous.status)) {
+      return sendJSON(res, 409, { error: 'Tác vụ này chưa thể tải lại.' });
+    }
+    try {
+      const { type, title, broadcaster, game, thumbnailUrl, duration, format, resolution, videoEdit,
+        fastExport, targetFolder, concurrency } = previous;
+      const task = await globalTaskManager.createTask({
+        type, title, broadcaster, game, thumbnailUrl, duration, format, resolution, videoEdit,
+        fastExport, targetFolder, concurrency, twitchSource: source,
+        resolveSource: () => resolveTwitchSource(source, resolution)
+      });
+      return sendJSON(res, 201, { success: true, taskId: task.id, metadata: task });
+    } catch (error) {
+      return sendJSON(res, 500, { error: error.message });
+    }
+  }
+
+  const fileMatch = /^\/api\/tasks\/([\w-]+)\/file$/.exec(pathname);
+  if (fileMatch && ['GET', 'HEAD'].includes(req.method)) {
+    const task = await globalTaskManager.readMetadata(fileMatch[1]);
+    if (!task || task.status !== 'completed' || !task.finalFilePath) {
+      return sendJSON(res, 404, { error: 'Không tìm thấy video đã tải.' });
+    }
+    return serveStaticFile(req, res, task.finalFilePath);
+  }
+
   // 7. API: Server-Sent Events (SSE) theo dõi tiến trình thời gian thực
   if (req.method === 'GET' && pathname.startsWith('/api/tasks/') && pathname.endsWith('/events')) {
-    const match = pathname.match(/^\/api\/tasks\/([^/]+)\/events$/);
+    const match = pathname.match(/^\/api\/tasks\/([\w-]+)\/events$/);
     if (!match) return sendJSON(res, 400, { error: 'Đường dẫn tác vụ không hợp lệ' });
 
     const taskId = match[1];
@@ -348,7 +443,7 @@ async function requestHandler(req, res) {
 
   // 8. API: Lấy trạng thái tác vụ qua Polling
   if (req.method === 'GET' && pathname.startsWith('/api/tasks/') && pathname.endsWith('/status')) {
-    const match = pathname.match(/^\/api\/tasks\/([^/]+)\/status$/);
+    const match = pathname.match(/^\/api\/tasks\/([\w-]+)\/status$/);
     if (!match) return sendJSON(res, 400, { error: 'TaskId không hợp lệ' });
 
     const taskId = match[1];
@@ -360,7 +455,7 @@ async function requestHandler(req, res) {
 
   // 9. API: Hủy tác vụ
   if (req.method === 'POST' && pathname.startsWith('/api/tasks/') && pathname.endsWith('/cancel')) {
-    const match = pathname.match(/^\/api\/tasks\/([^/]+)\/cancel$/);
+    const match = pathname.match(/^\/api\/tasks\/([\w-]+)\/cancel$/);
     if (!match) return sendJSON(res, 400, { error: 'TaskId không hợp lệ' });
 
     const taskId = match[1];
@@ -368,10 +463,25 @@ async function requestHandler(req, res) {
     return sendJSON(res, 200, { success: true, metadata: meta });
   }
 
+  if (req.method === 'POST' && pathname === '/api/queue') {
+    try {
+      const { paused } = await readJSONBody(req);
+      if (typeof paused !== 'boolean') return sendJSON(res, 400, { error: 'Trạng thái hàng chờ không hợp lệ.' });
+      return sendJSON(res, 200, { paused: globalTaskManager.setQueuePaused(paused) });
+    } catch (error) {
+      return sendJSON(res, 400, { error: error.message });
+    }
+  }
+
   // 10. API: Lấy danh sách lịch sử tải
   if (req.method === 'GET' && pathname === '/api/history') {
     const list = await globalTaskManager.getTaskHistory();
-    return sendJSON(res, 200, list);
+    res.setHeader('X-Queue-Paused', String(globalTaskManager.queuePaused));
+    return sendJSON(res, 200, list.map(task => ({
+      ...task,
+      retryable: ['failed', 'cancelled'].includes(task.status)
+        && Boolean(twitchSource(task.twitchSource || { type: task.type, id: task.sourceId }))
+    })));
   }
 
   // 11. API: Xóa toàn bộ lịch sử tải
@@ -384,17 +494,16 @@ async function requestHandler(req, res) {
   // 12. API: Xóa một tác vụ khỏi lịch sử & đĩa cứng
   if (req.method === 'DELETE' && pathname.startsWith('/api/history/')) {
     const taskId = pathname.replace('/api/history/', '').trim();
-    if (!taskId) return sendJSON(res, 400, { error: 'Vui lòng cung cấp taskId để xóa' });
+    if (!taskIdPattern.test(taskId)) return sendJSON(res, 400, { error: 'TaskId không hợp lệ.' });
 
     await globalTaskManager.deleteTask(taskId);
     return sendJSON(res, 200, { success: true });
   }
 
-  // 12. YÊU CẦU 4: Phục vụ file video tải về từ E:\MMO\download-video-twitch (/downloads/...)
   if (pathname.startsWith('/downloads/')) {
     const relPath = pathname.replace(/^\/downloads\//, '');
-    const downloadFilePath = path.join(DEFAULT_DOWNLOAD_DIR, relPath);
-    if (fs.existsSync(downloadFilePath) && fs.statSync(downloadFilePath).isFile()) {
+    const downloadFilePath = safeRelativePath(DEFAULT_DOWNLOAD_DIR, relPath);
+    if (downloadFilePath && fs.existsSync(downloadFilePath) && fs.statSync(downloadFilePath).isFile()) {
       return serveStaticFile(req, res, downloadFilePath);
     }
   }
@@ -402,20 +511,19 @@ async function requestHandler(req, res) {
   // 13. Phục vụ file đầu ra tĩnh (/outputs/... hoặc /public/...)
   if (pathname.startsWith('/outputs/')) {
     const relPath = pathname.replace(/^\/outputs\//, '');
-    // Kiểm tra trong thư mục E:\MMO\download-video-twitch trước
-    const downloadFilePath = path.join(DEFAULT_DOWNLOAD_DIR, relPath);
-    if (fs.existsSync(downloadFilePath) && fs.statSync(downloadFilePath).isFile()) {
+    const downloadFilePath = safeRelativePath(DEFAULT_DOWNLOAD_DIR, relPath);
+    if (downloadFilePath && fs.existsSync(downloadFilePath) && fs.statSync(downloadFilePath).isFile()) {
       return serveStaticFile(req, res, downloadFilePath);
     }
     // Kiểm tra trong thư mục tasks tạm
-    const taskFilePath = path.join(globalTaskManager.tasksDir, relPath.replace(/^tasks\//, ''));
-    if (fs.existsSync(taskFilePath) && fs.statSync(taskFilePath).isFile()) {
+    const taskFilePath = safeRelativePath(globalTaskManager.tasksDir, relPath.replace(/^tasks\//, ''));
+    if (taskFilePath && fs.existsSync(taskFilePath) && fs.statSync(taskFilePath).isFile()) {
       return serveStaticFile(req, res, taskFilePath);
     }
   }
 
-  const publicFilePath = path.join(PUBLIC_DIR, pathname.replace(/^\/public\//, ''));
-  if (fs.existsSync(publicFilePath) && fs.statSync(publicFilePath).isFile()) {
+  const publicFilePath = safeRelativePath(PUBLIC_DIR, pathname.replace(/^\/(?:public\/)?/, ''));
+  if (publicFilePath && fs.existsSync(publicFilePath) && fs.statSync(publicFilePath).isFile()) {
     return serveStaticFile(req, res, publicFilePath);
   }
 

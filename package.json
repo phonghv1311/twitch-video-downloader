@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "cli": "node cli.js",
-    "test": "node tests/twitch.test.js && node tests/task-manager.test.js && node tests/ffmpeg.test.js && node tests/server.test.js"
+    "test": "node tests/twitch.test.js && node tests/task-manager.test.js && node tests/ffmpeg.test.js && node tests/studio.test.js && node tests/server.test.js"
   },
   "keywords": [
     "twitch",

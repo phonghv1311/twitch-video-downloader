@@ -2,19 +2,20 @@
 /**
  * cli.js
  * Giao diện dòng lệnh (CLI) tải video Twitch VOD và Clip siêu tốc
- * Hỗ trợ cắt đoạn thời gian, chọn chất lượng và xuất MP4/MKV/MP3
+ * Hỗ trợ chọn chất lượng và xuất MP4/MKV/MP3
  */
 
 const path = require('path');
 const fs = require('fs');
-const { parseTwitchUrl, getClipInfo, getVodInfo, parseTimeToSeconds } = require('./lib/twitch');
+const { parseTwitchUrl, getClipInfo, getVodInfo } = require('./lib/twitch');
 const { globalTaskManager } = require('./lib/task-manager');
 const { checkFfmpegInstalled } = require('./lib/ffmpeg');
+const { MAX_DOWNLOAD_CONCURRENCY } = require('./lib/hls-downloader');
 
 function printBanner() {
   console.log('===============================================================');
   console.log('🎮  Twitch Video & Clip Downloader CLI');
-  console.log('    Tải video tốc độ cao, cắt đoạn thời gian & không cần đăng nhập');
+  console.log('    Tải video tốc độ cao, không cần đăng nhập');
   console.log('===============================================================');
 }
 
@@ -30,19 +31,14 @@ Ví dụ:
   # Tải Twitch VOD chất lượng 1080p60
   node cli.js "https://www.twitch.tv/videos/2930232350" -q 1080p60
 
-  # Cắt đoạn từ phút 10 đến phút 20 và lưu thành highlight.mp4
-  node cli.js "https://www.twitch.tv/videos/2930232350" --start 00:10:00 --end 00:20:00 -o highlight.mp4
-
   # Chỉ trích xuất file âm thanh MP3
   node cli.js "https://www.twitch.tv/videos/2930232350" --format mp3 -o audio.mp3
 
 Các tuỳ chọn:
   -q, --quality <name>     Độ phân giải (VD: 1080p60, 720p60, 480p, audio_only)
-  -s, --start <HH:MM:SS>   Thời gian bắt đầu cắt video (mặc định: từ đầu)
-  -e, --end <HH:MM:SS>     Thời gian kết thúc cắt video (mặc định: đến hết)
   -f, --format <mp4|mkv|mp3> Định dạng xuất (mặc định: mp4)
   -o, --output <file>      Đường dẫn và tên file xuất mong muốn
-  -c, --threads <number>   Số luồng tải song song (mặc định: 16, tối đa: 30)
+  -c, --threads <number>   Số luồng tải song song (mặc định và tối đa: ${MAX_DOWNLOAD_CONCURRENCY})
   -h, --help               Hiển thị hướng dẫn này
 `);
 }
@@ -65,20 +61,16 @@ async function main() {
 
   const urlInput = args[0];
   let qualityOpt = null;
-  let startOpt = null;
-  let endOpt = null;
   let formatOpt = 'mp4';
   let outputOpt = null;
-  let threadsOpt = 16;
+  let threadsOpt = MAX_DOWNLOAD_CONCURRENCY;
 
   for (let i = 1; i < args.length; i++) {
     const arg = args[i];
     if (arg === '-q' || arg === '--quality') qualityOpt = args[++i];
-    else if (arg === '-s' || arg === '--start') startOpt = args[++i];
-    else if (arg === '-e' || arg === '--end') endOpt = args[++i];
     else if (arg === '-f' || arg === '--format') formatOpt = args[++i].toLowerCase();
     else if (arg === '-o' || arg === '--output') outputOpt = args[++i];
-    else if (arg === '-c' || arg === '--threads') threadsOpt = Math.min(Math.max(parseInt(args[++i], 10) || 16, 1), 30);
+    else if (arg === '-c' || arg === '--threads') threadsOpt = args[++i];
   }
 
   try {
@@ -103,6 +95,7 @@ async function main() {
 
       const task = await globalTaskManager.createTask({
         type: 'clip',
+        sourceId: clip.slug,
         title: clip.title,
         broadcaster: clip.broadcaster,
         game: clip.game,
@@ -138,12 +131,10 @@ async function main() {
       }
 
       console.log(`\n⬇️  Chất lượng được chọn: ${chosenQuality.label}`);
-      if (startOpt || endOpt) {
-        console.log(`✂️  Cắt thời gian: ${startOpt || '00:00:00'} ➔ ${endOpt || vod.formattedDuration}`);
-      }
 
       const task = await globalTaskManager.createTask({
         type: 'vod',
+        sourceId: vod.id,
         title: vod.title,
         broadcaster: vod.broadcaster,
         game: vod.game,
@@ -152,8 +143,6 @@ async function main() {
         format: formatOpt,
         qualityLabel: chosenQuality.label,
         subM3u8Url: chosenQuality.url,
-        startTimeSec: parseTimeToSeconds(startOpt),
-        endTimeSec: endOpt ? parseTimeToSeconds(endOpt) : null,
         concurrency: threadsOpt
       });
 
@@ -183,16 +172,12 @@ async function waitForTask(taskId, targetOutputPath) {
 
     if (meta.status === 'completed') {
       console.log(`\n\n🎉 Tải video hoàn tất thành công!`);
-      const taskDir = globalTaskManager.getTaskDir(taskId);
-      const generatedFile = path.join(taskDir, meta.finalFileName);
-
+      let savedPath = meta.finalFilePath;
       if (targetOutputPath) {
-        const resolvedTarget = path.resolve(targetOutputPath);
-        fs.copyFileSync(generatedFile, resolvedTarget);
-        console.log(`📁 File đã được lưu tới: ${resolvedTarget}`);
-      } else {
-        console.log(`📁 File video: ${generatedFile}`);
+        savedPath = path.resolve(targetOutputPath);
+        if (savedPath !== meta.finalFilePath) fs.copyFileSync(meta.finalFilePath, savedPath);
       }
+      console.log(`📁 File video: ${savedPath}`);
       console.log(`📦 Kích thước: ${meta.fileSizeMB} MB`);
       break;
     }

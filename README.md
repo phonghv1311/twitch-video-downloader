@@ -1,6 +1,6 @@
 # Twitch Video & Clip Downloader Studio - Chuẩn CapCut 🎮🎬⚡
 
-Hệ sinh thái ứng dụng Web Studio & CLI hiện đại, chuyên dụng để tìm kiếm, lọc và tải video **Twitch VODs (Past Broadcasts)** và **Twitch Clips** với tỷ lệ **chuẩn 16:9** tối ưu hóa 100% cho **CapCut, Premiere, DaVinci Resolve**, hỗ trợ tải hàng loạt vào 1 thư mục chung và cắt đoạn thông minh theo thời lượng Min/Max.
+Web Studio và CLI dùng để tìm kiếm, lọc và tải **Twitch VOD** và **Twitch Clip**. Có thể giữ chất lượng gốc, xuất MP4 2K và gom nhiều video vào một thư mục.
 
 Ứng dụng được thiết kế theo triết lý kiến trúc tối giản **Zero External Dependencies** (chạy thuần bằng Node.js tiêu chuẩn) học tập và phát triển dựa trên cấu trúc của dự án `tool-fish-audio`.
 
@@ -16,10 +16,9 @@ twitch-video-downloader/
 ├── start.sh               # Script 1-click khởi động trên Linux / macOS
 ├── package.json           # Cấu hình dự án & kịch bản kiểm thử (test scripts)
 ├── public/
-│   ├── index.html         # Web UI Studio: Tìm kiếm, Lọc Quốc Gia, Tải Batch vào Folder, Cắt Min/Max, CapCut 16:9, Tải tối đa 30 luồng
-│   └── outputs/
-│       ├── tasks/         # Thư mục lưu trữ tác vụ tạm thời
-│       └── [folderName]/  # Các thư mục gom nhóm tải hàng loạt cho CapCut
+│   ├── index.html         # Bố cục Web Studio
+│   ├── studio.css         # Giao diện responsive
+│   └── studio.js          # Tìm kiếm, tải video và theo dõi hàng đợi
 ├── lib/
 │   ├── twitch.js          # GraphQL Search & Filter theo Quốc gia / Giờ, Token CloudFront, Usher HLS Master CDN
 │   ├── hls-downloader.js  # Bộ tải đa luồng song song (tối đa 30 luồng) các phân đoạn .ts + khôi phục Checkpoint
@@ -55,32 +54,32 @@ twitch-video-downloader/
   - Cho phép chọn chính xác khoảng thời gian video (Từ Min đến Max, ví dụ: 0 - 30p, 30p - 1h, 1h - 2h, 2h - 4h, > 4h...).
 - **Sắp xếp thông minh:** Tự động ưu tiên **Lượt xem nhiều nhất (Views cao nhất)**, hoặc sắp xếp theo Mới phát sóng nhất, Thời lượng dài nhất / ngắn nhất.
 
-### 2. ⚡ Tăng công suất tải tối đa lên 30 luồng & Tương thích 100% fMP4 CMAF / TS:
-- Cho phép tùy chỉnh thanh trượt số luồng từ **3 đến 30 luồng song song** (30 threads max).
-- Hỗ trợ toàn diện cả chuẩn **fMP4 (CMAF với `#EXT-X-MAP` init header)** và **MPEG-TS** truyền thống, tự động ghép nối stream mượt mà, khắc phục triệt để lỗi `error reading header`.
-- Hiển thị trực quan: % tiến độ, số phân đoạn (vd: 120/120 phân đoạn), tốc độ tải (MB/s), dung lượng đã tải (MB), thời gian ước tính còn lại (ETA).
+### 2. Tải song song fMP4 và MPEG-TS
 
-### 3. 📁 Lưu video trực tiếp tại `E:\MMO\download-video-twitch` & Tải Batch vào Folder:
-- Toàn bộ video khi tải về được lưu trực tiếp vào thư mục:
-  👉 **`E:\MMO\download-video-twitch`**
-- Hỗ trợ tải hàng loạt (Batch Download) nhiều video cùng lúc vào một thư mục con bên trong `E:\MMO\download-video-twitch\<tên_folder>\` giúp bạn import cả folder vào CapCut nhanh chóng.
+- Studio mặc định tải tối đa **30 phân đoạn HLS song song cho mỗi VOD**. CLI cho phép chọn từ 1 đến 30 luồng bằng `--threads`.
+- Với fMP4, Studio tải phần khởi tạo song song với dữ liệu video và đưa các phân đoạn thẳng vào FFmpeg. MPEG-TS được ghép theo thứ tự playlist.
+- Tiến độ hiển thị số phân đoạn, tốc độ tải, dung lượng và thời gian ước tính còn lại.
+- Bộ đếm **Đã chạy** cập nhật theo phút/giây từ lúc video bắt đầu xử lý, không tính thời gian chờ. Khi hoàn tất, hàng đợi hiển thị tổng thời gian tải, ghép và chỉnh sửa.
+- Khi chỉnh sửa, hiển thị phần trăm mã hóa/ghép đoạn trong bảng tiến độ và hàng đợi.
 
-### 4. ✂️ Cắt đoạn video (Time Trimming) không giới hạn, mặc định tối đa 4 tiếng:
-- Nhập mốc **Bắt đầu (Start)** & **Kết thúc (End)**.
-- Bỏ mọi giới hạn bắt buộc min/max; mặc định mốc cắt tối đa là **4 tiếng** (`04:00:00`).
-- Các nút preset chọn nhanh: `30s`, `1 phút`, `5 phút`, `15 phút`, `30 phút`, `1 tiếng`, `2 tiếng`, `4 tiếng (Max)`.
-- Chỉ báo trạng thái trực quan, không bao giờ chặn tải.
-- Chỉ báo trạng thái trực quan: Tự động cảnh báo nếu đoạn cắt dưới mức Min hoặc vượt quá mức Max.
+### 3. Thư mục lưu trên máy
 
-### 5. 🎬 Mặc định tỷ lệ 16:9, tinh gọn chỉ 2 tùy chọn 1080p & 2K chuẩn CapCut:
-- Cố định tỷ lệ chuẩn **16:9** (khung hình chuẩn CapCut / Premiere / YouTube).
-- Menu chọn độ phân giải tinh gọn CHỈ CÒN 2 OPTION:
-  1. **1080p Full HD (1920x1080, 16:9) [Mặc định CapCut]**: Direct stream copy tức thì, giữ nguyên chất lượng gốc.
-  2. **2K QHD (2560x1440, 16:9) [Siêu sắc nét CapCut]**: Nâng cấp bằng bộ lọc chất lượng cao Lanczos (`flags=lanczos,setdar=16/9,format=yuv420p`).
-- **Định dạng tối ưu hóa 100% cho CapCut:**
-  - Video Codec: **H.264 (AVC)** chuẩn màu **`yuv420p`** (khắc phục hoàn toàn lỗi màn hình đen/xanh trong CapCut).
-  - Audio Codec: **AAC Stereo 48kHz**.
-  - Cờ **`+faststart`**: Đưa moov atom lên đầu file giúp CapCut import và preview ngay lập tức.
+- Windows mặc định lưu tại **`F:\Video donwload`**. Trên Linux và macOS, mặc định là `public/outputs`.
+- Đặt biến môi trường `TWITCH_DOWNLOAD_DIR` trước khi khởi chạy để chọn vị trí khác. Ví dụ trong PowerShell, chạy `$env:TWITCH_DOWNLOAD_DIR = 'D:\Twitch'` rồi chạy `npm start`.
+- Nhấn **Đổi thư mục** ở mục **Lưu vào máy**, nhập đường dẫn tuyệt đối rồi lưu. Cấu hình được nhớ sau khi khởi động lại với cùng `TWITCH_DOWNLOAD_DIR`; lượt tải mới dùng vị trí mới, các lượt đã xếp hàng giữ vị trí ban đầu. Video đã tải vẫn xem trước được sau khi đổi thư mục.
+- Tải đơn có thể lưu ở thư mục gốc hoặc thư mục con đã nhập. Tải hàng loạt dùng chung thư mục con, mặc định là `CapCut_Batch`.
+
+### 4. Hàng đợi tải video
+
+- Các lượt tải chạy lần lượt và mỗi video được lưu thành một tệp riêng.
+- Lọc hàng đợi theo trạng thái, tạm dừng hoặc tiếp tục, thử lại lượt tải có lỗi hoặc đã hủy và xem trước video đã tải xong.
+- Danh sách kết quả tìm kiếm có vùng cuộn riêng và tự ẩn video vừa tải xong. Danh sách nhận diện video đã tải được giữ riêng khi xóa lịch sử, giúp bộ lọc tiếp tục loại các video này.
+
+### 5. Cấu hình xuất MP4
+
+- **Giữ chất lượng gốc** là mặc định của Web Studio. Clip MP4 được lưu trực tiếp. VOD được ghép bằng stream copy. Độ phân giải tùy theo nguồn Twitch.
+- **Nâng lên 2K**, giữ giây chẵn/lẻ và xáo trộn đoạn cần mã hóa lại. Studio hỗ trợ NVIDIA NVENC và tự chuyển sang CPU khi GPU không dùng được.
+- Bật **Tối ưu MP4 để xem trước khi tệp chưa tải hết** trong tùy chọn nâng cao nếu cần metadata MP4 ở đầu tệp. Tùy chọn này tăng thời gian xử lý.
 
 ---
 
@@ -94,11 +93,13 @@ start.bat
 Script sẽ tự động tìm kiếm Node.js, khởi động máy chủ và mở trình duyệt tại địa chỉ:
 👉 **`http://localhost:3080`**
 
-### 2. Khởi chạy bằng dòng lệnh Node.js:
+### 2. Khởi chạy bằng dòng lệnh Node.js
+
 ```bash
-node server.js
+npm start
 ```
-Truy cập: **[http://localhost:3080](http://localhost:3080)** (tự động chuyển sang 3081 nếu cổng 3080 đang bận).
+
+Truy cập [http://localhost:3080](http://localhost:3080). Nếu cổng đang bận, máy chủ sẽ thử cổng tiếp theo và hiển thị URL trong terminal.
 
 ---
 
@@ -107,8 +108,9 @@ Truy cập: **[http://localhost:3080](http://localhost:3080)** (tự động chu
 - `POST /api/search`: Tìm kiếm & lọc video/clip (`query`, `category`, `country`, `hoursFilter`, `sortBy`).
 - `POST /api/batch-download`: Tải nhiều video vào 1 folder chung (`items`, `targetFolder`, `resolution`, `concurrency`).
 - `POST /api/info`: Phân tích URL Twitch đơn lẻ.
-- `POST /api/download`: Khởi chạy tải video đơn kèm cắt đoạn Min/Max & concurrency.
+- `POST /api/download`: Đưa một video vào hàng đợi, hỗ trợ tham số concurrency.
 - `GET /api/tasks/:id/events`: Nhận sự kiện tiến độ realtime qua SSE.
+- `POST /api/tasks/:id/retry`: Tạo lượt tải mới từ nguồn Twitch và cấu hình của lượt tải lỗi hoặc đã hủy.
 - `GET /api/history`: Lấy lịch sử video đã tải.
 
 ---
@@ -122,4 +124,4 @@ Kiểm thử bao gồm:
 - URL Twitch & Category Search.
 - Serialize ghi đĩa & Batch Folder Task Manager.
 - FFmpeg CapCut Presets (1080p / 2K).
-- Server API Search, Batch Download & Trimming Validation.
+- Server API Search và Batch Download.

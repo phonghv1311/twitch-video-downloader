@@ -1,1348 +1,241 @@
-<!DOCTYPE html>
-<html lang="vi" class="dark">
+<!doctype html>
+<html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Twitch Video Downloader Studio - Chuẩn CapCut 🎮🎬</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22 width=%2232%22 height=%2232%22><text y=%2224%22 font-size=%2224%22>🎮</text></svg>">
-
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            twitch: {
-              400: '#a970ff',
-              500: '#9146ff',
-              600: '#772ce8',
-              700: '#5c16c5',
-              900: '#2c0f68'
-            },
-            capcut: {
-              400: '#2dd4bf',
-              500: '#14b8a6',
-              600: '#0d9488'
-            },
-            dark: {
-              950: '#06090e',
-              900: '#0b0f17',
-              850: '#111726',
-              800: '#161f33',
-              700: '#1e293b',
-              600: '#334155'
-            }
-          }
-        }
-      }
-    }
-  </script>
-
-  <style>
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
-    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.4); border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(145, 70, 255, 0.6); }
-
-    .capcut-badge {
-      background: linear-gradient(135deg, rgba(20, 184, 166, 0.15) 0%, rgba(145, 70, 255, 0.15) 100%);
-      border: 1px solid rgba(20, 184, 166, 0.3);
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111218">
+  <title>Twitch Studio · Trình tải video</title>
+  <link rel="stylesheet" href="/studio.css">
+  <script src="/studio.js" defer></script>
 </head>
-
-<body class="bg-dark-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-twitch-500 selection:text-white">
-
-  <!-- TOP HEADER NAVIGATION -->
-  <header class="border-b border-dark-700/80 bg-dark-900/90 backdrop-blur-md sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <!-- Logo & Title -->
-      <div class="flex items-center space-x-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-twitch-600 via-indigo-600 to-teal-400 flex items-center justify-center shadow-lg shadow-twitch-500/25">
-          <i data-lucide="video" class="w-5 h-5 text-white"></i>
-        </div>
-        <div>
-          <div class="flex items-center space-x-2">
-            <span class="font-bold text-lg tracking-tight bg-gradient-to-r from-white via-slate-200 to-twitch-400 bg-clip-text text-transparent">Twitch Studio</span>
-            <span class="text-xs px-2 py-0.5 rounded-full font-medium bg-teal-500/10 text-teal-300 border border-teal-500/30 flex items-center space-x-1">
-              <i data-lucide="sparkles" class="w-3 h-3 text-teal-400"></i>
-              <span>Chuẩn CapCut 16:9</span>
-            </span>
-          </div>
-          <p class="text-xs text-slate-400">Tìm kiếm, lọc Category, tải VODs & Clips 1080p / 2K vào Folder</p>
-        </div>
-      </div>
-
-      <!-- System Status & Help -->
-      <div class="flex items-center space-x-3">
-        <div id="ffmpegBadge" class="hidden sm:flex items-center space-x-1.5 text-xs px-3 py-1.5 rounded-lg bg-dark-850 border border-dark-700 text-slate-300">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span id="ffmpegText">FFmpeg: Sẵn sàng</span>
-        </div>
-
-        <button onclick="openDocsModal()" class="flex items-center space-x-1.5 text-xs px-3 py-1.5 rounded-lg bg-dark-800 hover:bg-dark-700 border border-dark-600/60 text-slate-300 transition">
-          <i data-lucide="help-circle" class="w-4 h-4 text-cyan-400"></i>
-          <span class="hidden sm:inline">Hướng dẫn</span>
-        </button>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="/" class="brand"><span class="brand-icon" aria-hidden="true">↓</span><span>Twitch Studio</span></a>
+      <div class="header-actions">
+        <span id="systemStatus" class="system-status"><span aria-hidden="true"></span><span>Đang kiểm tra</span></span>
+        <button id="helpButton" class="button button-quiet"><span class="help-mark" aria-hidden="true">?</span> <span>Hướng dẫn</span></button>
       </div>
     </div>
   </header>
 
-  <!-- NAVIGATION TABS: TÌM KIẾM VS DÁN LINK -->
-  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-    <div class="flex items-center space-x-2 p-1 bg-dark-900 border border-dark-700 rounded-xl w-fit">
-      <button id="tabSearchBtn" onclick="switchMainTab('search')" class="px-4 py-2 rounded-lg text-xs font-semibold flex items-center space-x-2 transition bg-twitch-600 text-white shadow-md">
-        <i data-lucide="search" class="w-4 h-4"></i>
-        <span>1. Tìm kiếm & Lọc Video (Category, Views, Giờ...)</span>
-      </button>
-      <button id="tabDirectBtn" onclick="switchMainTab('direct')" class="px-4 py-2 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-slate-400 hover:text-white">
-        <i data-lucide="link-2" class="w-4 h-4"></i>
-        <span>2. Dán link trực tiếp (URL)</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- MAIN APP CONTAINER -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-    <!-- LEFT COLUMN: CONTROLS, SEARCH & OPTIONS (7 Cols) -->
-    <div class="lg:col-span-7 flex flex-col space-y-5">
-
-      <!-- ==================== TAB 1: TÌM KIẾM & BỘ LỌC NÂNG CAO ==================== -->
-      <div id="searchTabPanel" class="bg-dark-900 rounded-2xl border border-dark-700 p-5 shadow-xl space-y-4">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center space-x-2">
-            <i data-lucide="filter" class="w-4 h-4 text-twitch-400"></i>
-            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-200">Tìm kiếm & Bộ lọc nâng cao</h2>
-          </div>
-          <span class="text-[11px] text-slate-400">Lọc theo category, streamer, số giờ & lượt xem</span>
-        </div>
-
-        <!-- Row 1: Search Query Input -->
-        <div class="relative">
-          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-            <i data-lucide="search" class="w-4 h-4 text-slate-500"></i>
-          </div>
-          <input
-            type="text"
-            id="searchInput"
-            placeholder="Nhập tên Streamer (VD: caseoh_, tfue, tarik) hoặc từ khóa video..."
-            class="w-full pl-10 pr-4 py-3 bg-dark-950 border border-dark-700 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-twitch-500"
-            onkeydown="if(event.key === 'Enter') executeSearch()"
-          >
-        </div>
-
-        <!-- Row 2: Filter Controls Grid (4 Cột) -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <!-- 1. Category Dropdown -->
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Category / Game:</label>
-            <select id="searchCategory" class="w-full px-3 py-2 bg-dark-950 border border-dark-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-teal-400">
-              <option value="all">Tất cả Category</option>
-              <option value="Just Chatting">Just Chatting</option>
-              <option value="Minecraft">Minecraft</option>
-              <option value="VALORANT">VALORANT</option>
-              <option value="Grand Theft Auto V">GTA V</option>
-              <option value="League of Legends">League of Legends</option>
-              <option value="Dota 2">Dota 2</option>
-              <option value="Counter-Strike">Counter-Strike</option>
-              <option value="Fortnite">Fortnite</option>
-              <option value="Apex Legends">Apex Legends</option>
-            </select>
-          </div>
-
-          <!-- 2. YÊU CẦU 2: Lọc theo Quốc gia / Khu vực (Ưu tiên Views) -->
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Quốc gia (Ưu tiên Views):</label>
-            <select id="searchCountry" class="w-full px-3 py-2 bg-dark-950 border border-dark-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-teal-400" onchange="executeSearch()">
-              <option value="all">🌐 Toàn cầu (Tất cả)</option>
-              <option value="vi">🇻🇳 Việt Nam (Ưu tiên Views)</option>
-              <option value="en">🇺🇸 Mỹ / Quốc tế (US/EN)</option>
-              <option value="ja">🇯🇵 Nhật Bản (JP)</option>
-              <option value="ko">🇰🇷 Hàn Quốc (KR)</option>
-              <option value="es">🇪🇸 Tây Ban Nha (ES)</option>
-              <option value="fr">🇫🇷 Pháp (FR)</option>
-              <option value="de">🇩🇪 Đức (DE)</option>
-              <option value="pt">🇧🇷 Brazil / Bồ Đào Nha</option>
-              <option value="ru">🇷🇺 Nga (RU)</option>
-              <option value="th">🇹🇭 Thái Lan (TH)</option>
-            </select>
-          </div>
-
-          <!-- 3. YÊU CẦU 3: LỌC THEO KHOẢNG THỜI LƯỢNG (BETWEEN: Từ ... Đến ...) -->
-          <div class="sm:col-span-2 p-3 rounded-xl bg-dark-950/80 border border-dark-700/80 space-y-2">
-            <div class="flex items-center justify-between">
-              <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
-                <i data-lucide="clock" class="w-3.5 h-3.5 text-teal-400"></i>
-                <span>Khoảng thời lượng video (Between):</span>
-              </label>
-              <span id="durationRangeLabel" class="text-[11px] font-mono text-teal-400 font-bold">Tất cả thời lượng</span>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-[10px] text-slate-500 mb-0.5">Từ (Tối thiểu):</label>
-                <select id="searchDurationMin" class="w-full px-2.5 py-1.5 bg-dark-900 border border-dark-700 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-teal-400" onchange="onDurationChange()">
-                  <option value="0">0 phút (Bắt đầu)</option>
-                  <option value="900">15 phút</option>
-                  <option value="1800">30 phút</option>
-                  <option value="2700">45 phút</option>
-                  <option value="3600">1 giờ</option>
-                  <option value="7200">2 giờ</option>
-                  <option value="10800">3 giờ</option>
-                  <option value="14400">4 giờ</option>
-                  <option value="21600">6 giờ</option>
-                  <option value="28800">8 giờ</option>
-                </select>
-              </div>
-
-              <div>
-                <label class="block text-[10px] text-slate-500 mb-0.5">Đến (Tối đa):</label>
-                <select id="searchDurationMax" class="w-full px-2.5 py-1.5 bg-dark-900 border border-dark-700 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-teal-400" onchange="onDurationChange()">
-                  <option value="0">Không giới hạn (Max)</option>
-                  <option value="900">15 phút</option>
-                  <option value="1800">30 phút</option>
-                  <option value="2700">45 phút</option>
-                  <option value="3600">1 giờ</option>
-                  <option value="7200">2 giờ</option>
-                  <option value="10800">3 giờ</option>
-                  <option value="14400">4 giờ</option>
-                  <option value="21600">6 giờ</option>
-                  <option value="28800">8 giờ</option>
-                  <option value="43200">12 giờ</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Preset nhanh -->
-            <div class="flex items-center flex-wrap gap-1.5 pt-1 text-[10px]">
-              <span class="text-slate-500">Preset:</span>
-              <button type="button" onclick="setDurationPreset(0, 1800)" class="px-2 py-0.5 bg-dark-850 hover:bg-dark-700 text-slate-300 rounded border border-dark-700">0 - 30p</button>
-              <button type="button" onclick="setDurationPreset(1800, 3600)" class="px-2 py-0.5 bg-dark-850 hover:bg-dark-700 text-slate-300 rounded border border-dark-700">30p - 1h</button>
-              <button type="button" onclick="setDurationPreset(3600, 7200)" class="px-2 py-0.5 bg-dark-850 hover:bg-dark-700 text-slate-300 rounded border border-dark-700">1h - 2h</button>
-              <button type="button" onclick="setDurationPreset(7200, 14400)" class="px-2 py-0.5 bg-dark-850 hover:bg-dark-700 text-slate-300 rounded border border-dark-700">2h - 4h</button>
-              <button type="button" onclick="setDurationPreset(14400, 0)" class="px-2 py-0.5 bg-dark-850 hover:bg-dark-700 text-slate-300 rounded border border-dark-700">&gt; 4 tiếng</button>
-              <button type="button" onclick="setDurationPreset(0, 0)" class="px-2 py-0.5 bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 rounded border border-teal-500/30">Tất cả</button>
-            </div>
-          </div>
-
-          <!-- 4. Sắp xếp theo Lượt xem nhiều nhất -->
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Sắp xếp theo:</label>
-            <select id="searchSortBy" class="w-full px-3 py-2 bg-dark-950 border border-dark-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-teal-400">
-              <option value="views">🔥 Lượt xem nhiều nhất</option>
-              <option value="recent">🕒 Mới phát sóng nhất</option>
-              <option value="duration_desc">⏳ Thời lượng dài nhất</option>
-              <option value="duration_asc">⚡ Thời lượng ngắn nhất</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Action Button -->
-        <div class="flex justify-between items-center pt-1">
-          <div class="text-xs text-slate-500 flex items-center space-x-2">
-            <span>Gợi ý:</span>
-            <button onclick="setSearchSample('caseoh_')" class="text-twitch-400 hover:underline">caseoh_</button>
-            <span>•</span>
-            <button onclick="setSearchSample('Minecraft')" class="text-twitch-400 hover:underline">Minecraft</button>
-            <span>•</span>
-            <button onclick="setSearchSample('VALORANT')" class="text-twitch-400 hover:underline">VALORANT</button>
-          </div>
-
-          <button
-            id="btnDoSearch"
-            onclick="executeSearch()"
-            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-twitch-600 to-indigo-600 hover:from-twitch-500 hover:to-indigo-500 text-white font-medium text-xs flex items-center space-x-2 shadow-lg shadow-twitch-500/20 transition active:scale-95"
-          >
-            <i data-lucide="search" class="w-4 h-4"></i>
-            <span>Lọc & Tìm kiếm</span>
-          </button>
-        </div>
-
-        <!-- BATCH ACTIONS TOOLBAR (Hiển thị khi tick chọn video) -->
-        <div id="batchToolbar" class="hidden p-3.5 rounded-xl capcut-badge flex flex-col sm:flex-row items-center justify-between gap-3 transition">
-          <div class="flex items-center space-x-3 w-full sm:w-auto">
-            <span id="selectedCountBadge" class="px-2.5 py-1 rounded-lg bg-teal-500 text-black font-bold text-xs">
-              Đã chọn: 0 video
-            </span>
-            <div class="relative flex-1 sm:w-64">
-              <input
-                type="text"
-                id="batchFolderName"
-                placeholder="Thư mục con trong E:\MMO\download-video-twitch"
-                class="w-full px-3 py-1.5 bg-dark-950 border border-teal-500/40 rounded-lg text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-teal-400"
-              >
-            </div>
-          </div>
-
-          <button
-            id="btnStartBatch"
-            onclick="startBatchDownload()"
-            class="w-full sm:w-auto px-4 py-2 rounded-lg bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-slate-950 font-bold text-xs flex items-center justify-center space-x-2 shadow-lg shadow-teal-500/20 transition"
-          >
-            <i data-lucide="folder-down" class="w-4 h-4"></i>
-            <span>Tải các video vào Folder này</span>
-          </button>
-        </div>
-
-        <!-- SEARCH RESULTS CONTAINER -->
-        <div id="searchResultsSection" class="hidden space-y-3 pt-2">
-          <div class="flex items-center justify-between text-xs text-slate-400 pb-1 border-b border-dark-700/60">
-            <span id="searchResultsCount">Tìm thấy 0 kết quả</span>
-            <div class="flex items-center space-x-3">
-              <button onclick="toggleSelectAllResults(true)" class="text-teal-400 hover:underline">Chọn tất cả</button>
-              <span>•</span>
-              <button onclick="toggleSelectAllResults(false)" class="text-slate-400 hover:underline">Bỏ chọn</button>
-            </div>
-          </div>
-
-          <!-- Cards Grid -->
-          <div id="searchResultsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[500px] overflow-y-auto pr-1">
-            <!-- Dynamically populated cards -->
-          </div>
-        </div>
+  <main class="shell">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <span class="hero-tag"><span aria-hidden="true"></span> VOD &amp; CLIP</span>
+        <h1 id="page-title">Tải video Twitch<span>.</span></h1>
+        <p>Dán link hoặc tìm video, rồi theo dõi tất cả lượt tải trong một hàng đợi.</p>
       </div>
-
-      <!-- ==================== TAB 2: DÁN LINK TRỰC TIẾP ==================== -->
-      <div id="directTabPanel" class="hidden bg-dark-900 rounded-2xl border border-dark-700 p-5 shadow-xl relative overflow-hidden space-y-3">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center space-x-2">
-            <i data-lucide="link-2" class="w-4 h-4 text-twitch-400"></i>
-            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Nhập liên kết Twitch</h2>
-          </div>
-          <button onclick="pasteFromClipboard()" class="text-xs flex items-center space-x-1 text-slate-400 hover:text-twitch-400 transition">
-            <i data-lucide="clipboard" class="w-3.5 h-3.5"></i>
-            <span>Dán từ bộ nhớ</span>
-          </button>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-orbit art-orbit-wide"></div>
+        <div class="art-orbit art-orbit-mid"></div>
+        <div class="art-frame">
+          <div class="art-window"><span></span><span></span><span></span></div>
+          <div class="art-play"></div>
+          <div class="art-track"></div>
         </div>
-
-        <div class="flex flex-col sm:flex-row gap-2">
-          <div class="relative flex-1">
-            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-              <i data-lucide="search" class="w-4 h-4 text-slate-500"></i>
-            </div>
-            <input
-              type="text"
-              id="twitchUrlInput"
-              placeholder="https://www.twitch.tv/videos/... hoặc https://clips.twitch.tv/..."
-              class="w-full pl-10 pr-4 py-3 bg-dark-950 border border-dark-700 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-twitch-500 font-mono"
-            >
-          </div>
-          <button
-            id="btnAnalyze"
-            onclick="analyzeUrl()"
-            class="px-5 py-3 rounded-xl bg-gradient-to-r from-twitch-600 to-indigo-600 hover:from-twitch-500 hover:to-indigo-500 text-white font-medium text-sm flex items-center justify-center space-x-2 shadow-lg shadow-twitch-500/20 transition active:scale-95"
-          >
-            <i data-lucide="sparkles" class="w-4 h-4"></i>
-            <span>Phân tích</span>
-          </button>
-        </div>
+        <div class="art-download">↓</div>
       </div>
+    </section>
 
-      <!-- ==================== THÔNG TIN VIDEO CHI TIẾT ==================== -->
-      <div id="videoMetadataCard" class="hidden bg-dark-900 rounded-2xl border border-dark-700 p-5 shadow-xl transition-all">
-        <div class="flex flex-col sm:flex-row gap-4">
-          <div class="relative w-full sm:w-48 aspect-video rounded-xl overflow-hidden bg-dark-950 border border-dark-700 shrink-0">
-            <img id="metaThumbnail" src="" alt="Thumbnail" class="w-full h-full object-cover">
-            <span id="metaDurationBadge" class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/80 font-mono text-[10px] text-white">00:00:00</span>
-            <span id="metaTypeBadge" class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-twitch-600/90 text-white text-[10px] font-bold uppercase tracking-wide">VOD</span>
-          </div>
-
-          <div class="flex-1 min-w-0 flex flex-col justify-between">
-            <div>
-              <h3 id="metaTitle" class="text-base font-semibold text-white truncate" title="">Tiêu đề video</h3>
-              <div class="mt-1 flex items-center space-x-2 text-xs text-slate-400">
-                <span class="font-medium text-twitch-400 flex items-center space-x-1">
-                  <i data-lucide="user" class="w-3.5 h-3.5"></i>
-                  <span id="metaBroadcaster">Streamer</span>
-                </span>
-                <span>•</span>
-                <span class="text-slate-300 bg-dark-800 px-2 py-0.5 rounded border border-dark-700" id="metaGame">Game</span>
-              </div>
+    <div class="workspace">
+      <div class="workspace-main">
+        <section class="panel source-panel" aria-labelledby="source-title">
+          <header class="panel-heading">
+            <div class="heading-group"><span class="section-icon" aria-hidden="true">↗</span><h2 id="source-title">Nguồn video</h2></div>
+            <div class="segmented source-switch" aria-label="Nguồn video">
+              <button id="tabDirect" type="button" aria-pressed="true" aria-controls="directPanel">Dán link</button>
+              <button id="tabSearch" type="button" aria-pressed="false" aria-controls="searchPanel">Tìm trên Twitch</button>
             </div>
+          </header>
 
-            <div class="mt-3 flex items-center space-x-4 text-xs text-slate-400">
-              <span class="flex items-center space-x-1">
-                <i data-lucide="eye" class="w-3.5 h-3.5 text-slate-500"></i>
-                <span id="metaViews">0 lượt xem</span>
-              </span>
-              <span class="flex items-center space-x-1">
-                <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-500"></i>
-                <span id="metaDuration">00:00</span>
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ==================== CẤU HÌNH TẢI CHUẨN CAPCUT ==================== -->
-      <div id="downloadOptionsCard" class="hidden bg-dark-900 rounded-2xl border border-dark-700 p-5 shadow-xl space-y-5">
-        <div class="flex items-center justify-between pb-3 border-b border-dark-700">
-          <div class="flex items-center space-x-2">
-            <i data-lucide="sliders" class="w-4 h-4 text-teal-400"></i>
-            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-200">Cấu hình xuất chuẩn CapCut 16:9</h2>
-          </div>
-          <span class="text-[10px] px-2.5 py-0.5 rounded-full bg-teal-500/10 text-teal-300 border border-teal-500/30">
-            H.264 / AAC 48kHz / FastStart
-          </span>
-        </div>
-
-        <!-- YÊU CẦU 4: CHỈ CÓ 2 OPTION 1080P VÀ 2K -->
-        <div>
-          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Độ phân giải (Tỷ lệ cố định 16:9):</label>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <!-- Option 1: 1080p Full HD (Mặc định) -->
-            <button
-              type="button"
-              onclick="selectResolution('1080p')"
-              id="res_1080p"
-              class="res-btn p-3.5 rounded-xl border border-teal-500 bg-teal-500/10 text-left flex items-center justify-between transition"
-            >
-              <div>
-                <div class="text-xs font-bold text-white flex items-center space-x-1.5">
-                  <span>1080p Full HD (1920x1080)</span>
-                  <span class="text-[9px] px-1.5 py-0.2 rounded bg-teal-500/20 text-teal-300 font-bold">MẶC ĐỊNH</span>
+          <div id="directPanel" class="panel-body">
+            <form id="linkForm">
+              <label for="twitchUrl">Link Twitch</label>
+              <div class="form-row">
+                <div class="input-group">
+                  <span class="input-mark" aria-hidden="true">↗</span>
+              <input id="twitchUrl" placeholder="https://www.twitch.tv/videos/…" required autocomplete="off" spellcheck="false" aria-describedby="linkFeedback">
+                  <button id="pasteLink" class="button button-quiet paste" type="button">Dán</button>
                 </div>
-                <div class="text-[11px] text-slate-400 mt-0.5">Chuẩn tỷ lệ 16:9 • Tương thích 100% CapCut</div>
+                <button class="button button-primary" id="analyzeButton">Phân tích <span aria-hidden="true">→</span></button>
               </div>
-              <i data-lucide="check-circle" class="w-4 h-4 text-teal-400 res-icon"></i>
-            </button>
+              <p class="hint">Hỗ trợ VOD, Clip và link kênh để lấy buổi phát gần nhất.</p>
+              <p id="linkFeedback" class="form-feedback" role="status" hidden></p>
+            </form>
 
-            <!-- Option 2: 2K QHD -->
-            <button
-              type="button"
-              onclick="selectResolution('2k')"
-              id="res_2k"
-              class="res-btn p-3.5 rounded-xl border border-dark-700 bg-dark-950/60 hover:bg-dark-800 text-left flex items-center justify-between transition"
-            >
-              <div>
-                <div class="text-xs font-bold text-slate-300 flex items-center space-x-1.5">
-                  <span>2K QHD (2560x1440)</span>
-                  <span class="text-[9px] px-1.5 py-0.2 rounded bg-twitch-500/20 text-twitch-300 font-bold">SIÊU SẮC NÉT</span>
-                </div>
-                <div class="text-[11px] text-slate-400 mt-0.5">Tỷ lệ 16:9 • Lọc Lanczos cao cấp cho CapCut</div>
+            <div id="videoDetails" class="video-details" hidden>
+              <div class="preview-thumb">
+                <img id="videoThumbnail" alt="" hidden>
+                <span id="videoDuration" class="duration-chip"></span>
               </div>
-              <i data-lucide="circle" class="w-4 h-4 text-dark-600 res-icon"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- YÊU CẦU 4: THƯ MỤC LƯU TRỮ CHỈ ĐỊNH (E:\MMO\download-video-twitch) -->
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
-              <i data-lucide="folder-check" class="w-3.5 h-3.5 text-teal-400"></i>
-              <span>Thư mục lưu video:</span>
-            </label>
-            <span class="text-[10px] font-mono text-teal-400 bg-teal-500/10 px-2 py-0.5 rounded border border-teal-500/20">
-              E:\MMO\download-video-twitch
-            </span>
-          </div>
-          <div class="relative">
-            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <i data-lucide="folder-plus" class="w-4 h-4 text-slate-500"></i>
+              <div class="video-copy"><h3 id="videoTitle"></h3><p id="videoMeta"></p></div>
+              <button id="queueVideo" class="button button-primary" type="button">Thêm vào hàng đợi</button>
             </div>
-            <input
-              type="text"
-              id="singleTargetFolder"
-              placeholder="Để trống nếu lưu trực tiếp vào E:\MMO\download-video-twitch (hoặc nhập tên folder con)"
-              class="w-full pl-9 pr-3 py-2.5 bg-dark-950 border border-dark-700 rounded-xl text-xs font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-teal-400"
-            >
-          </div>
-        </div>
 
-        <!-- YÊU CẦU 1: CHỈ CÓ 1 LUỒNG TẢI DUY NHẤT -->
-        <div class="p-3.5 rounded-xl bg-dark-950/80 border border-dark-700 flex items-center justify-between">
-          <div class="flex items-center space-x-2.5">
-            <div class="w-2.5 h-2.5 rounded-full bg-teal-400 animate-pulse"></div>
-            <div>
-              <span class="block text-xs font-semibold text-slate-200">Chế độ tải: 1 Luồng duy nhất (Single Thread)</span>
-              <span class="block text-[11px] text-slate-400 mt-0.5">Tối ưu độ ổn định, chống nghẽn và ngăn chặn Rate-limit của Twitch</span>
+            <form id="bulkForm" class="bulk-form">
+              <div class="bulk-heading"><h3>Tải nhiều link</h3><span id="bulkCount" class="tag">0 link</span></div>
+              <label class="sr-only" for="bulkUrls">Danh sách link Twitch</label>
+              <textarea id="bulkUrls" rows="3" placeholder="Dán mỗi link trên một dòng" required></textarea>
+              <div class="bulk-actions"><p class="hint">Các link trùng nhau được gộp.</p><button id="queueBulk" class="button button-secondary">Thêm danh sách <span aria-hidden="true">＋</span></button></div>
+              <p id="bulkFeedback" class="form-feedback" role="status" hidden></p>
+            </form>
+          </div>
+
+          <div id="searchPanel" class="panel-body" hidden>
+            <form id="searchForm">
+              <label for="searchInput">Tên kênh hoặc từ khóa</label>
+              <div class="form-row">
+                <input id="searchInput" placeholder="Ví dụ: Minecraft, shroud" autocomplete="off">
+                <button id="searchButton" class="button button-primary">Tìm video <span aria-hidden="true">→</span></button>
+              </div>
+              <div class="filter-fields">
+                <label>Phạm vi
+                  <select id="searchScope"><option value="all">VOD và clip</option><option value="archives">Buổi đã phát</option><option value="channel_archives">Buổi đã phát của kênh</option></select>
+                </label>
+                <label>Danh mục
+                  <select id="searchCategory"><option value="all">Tất cả</option></select>
+                </label>
+                <label>Streamer
+                  <select id="searchStreamer"><option value="">Mọi streamer</option></select>
+                </label>
+                <label>Khu vực
+                  <select id="searchCountry"><option value="all">Mọi khu vực</option></select>
+                </label>
+                <label>Từ (phút) <input id="durationMin" type="number" min="0" step="1" placeholder="0"></label>
+                <label>Đến (phút) <input id="durationMax" type="number" min="0" step="1" placeholder="Không giới hạn"></label>
+                <label>Sắp xếp
+                  <select id="searchSort"><option value="views">Lượt xem</option><option value="recent">Mới nhất</option><option value="duration_desc">Dài nhất</option><option value="duration_asc">Ngắn nhất</option></select>
+                </label>
+                <label class="checkbox search-games"><input id="gamesOnly" type="checkbox" checked> Chỉ danh mục game</label>
+              </div>
+            </form>
+            <p id="searchFeedback" class="form-feedback" role="status" hidden></p>
+            <div id="searchSelection" class="selection" hidden>
+              <label class="checkbox"><input id="selectResults" type="checkbox"> Chọn tất cả</label>
+              <button id="queueSelection" class="button button-secondary" type="button" disabled>Thêm (0)</button>
             </div>
+            <div id="searchResults" class="search-results" tabindex="0" role="region" aria-label="Danh sách video chưa tải, cuộn để xem thêm"></div>
           </div>
-          <span class="px-2.5 py-1 rounded-lg bg-teal-500/10 text-teal-300 border border-teal-500/30 text-[11px] font-mono font-bold">1 Luồng Tải</span>
-        </div>
+        </section>
 
-        <!-- Big Download Action Button -->
-        <button
-          id="btnStartDownload"
-          onclick="startDownloadTask()"
-          class="w-full py-4 rounded-xl bg-gradient-to-r from-teal-500 via-emerald-500 to-twitch-600 hover:from-teal-400 hover:to-twitch-500 text-slate-950 font-bold text-sm tracking-wide uppercase flex items-center justify-center space-x-2 shadow-xl shadow-teal-500/25 transition active:scale-[0.99]"
-        >
-          <i data-lucide="download" class="w-5 h-5 text-slate-950"></i>
-          <span>Bắt đầu tải Video chuẩn CapCut</span>
-        </button>
+        <section class="panel settings-panel" aria-labelledby="settings-title">
+          <header class="panel-heading"><div class="heading-group"><span class="section-icon" aria-hidden="true">≡</span><h2 id="settings-title">Cấu hình xuất</h2></div><span class="tag">MP4</span></header>
+          <div class="panel-body">
+            <fieldset class="preset-field">
+              <legend>Chất lượng video</legend>
+              <div class="preset-grid">
+                <label class="preset"><input type="radio" name="resolution" value="1080p" checked><span><strong>Giữ chất lượng gốc</strong><small>Tải và ghép nhanh</small></span></label>
+                <label class="preset"><input type="radio" name="resolution" value="2k"><span><strong>Nâng lên 2K</strong><small>2560 × 1440 · mã hóa lại</small></span></label>
+              </div>
+            </fieldset>
+            <label class="folder-label" for="targetFolder">Thư mục con <span>· tùy chọn</span></label>
+            <input id="targetFolder" placeholder="Ví dụ: Du an CapCut" maxlength="100">
+            <p class="hint">Mỗi video là một tệp riêng. Danh sách tải dùng chung thư mục.</p>
+            <details class="advanced">
+              <summary>Tùy chọn nâng cao</summary>
+              <div class="filter-fields">
+                <label>Luồng tải VOD <input id="downloadConcurrency" type="number" min="1" max="30" value="30"></label>
+                <label>Giữ giây
+                  <select id="videoSecondsMode"><option value="all">Tất cả</option><option value="even">Chỉ giây chẵn</option><option value="odd">Chỉ giây lẻ</option></select>
+                </label>
+                <label>Xáo trộn theo đoạn
+                  <select id="videoShuffle"><option value="off">Tắt</option><option value="random">Ngẫu nhiên 2–4 giây</option><option value="3">3 giây</option><option value="5">5 giây</option><option value="20">20 giây</option><option value="40">40 giây</option><option value="60">60 giây</option></select>
+                </label>
+                <label>Bộ mã hóa
+                  <select id="videoEncoder"><option value="auto">Tự động</option><option value="nvidia">Ưu tiên NVIDIA NVENC</option><option value="cpu">CPU</option></select>
+                </label>
+              </div>
+              <label class="checkbox fast-start"><input id="previewOptimization" type="checkbox"> Tối ưu MP4 để xem trước khi tệp chưa tải hết</label>
+            </details>
+          </div>
+        </section>
       </div>
 
-    </div>
-
-    <!-- RIGHT COLUMN: ACTIVE MONITOR & HISTORY (5 Cols) -->
-    <div class="lg:col-span-5 flex flex-col space-y-5">
-
-      <!-- 1. Active Task Live Monitor Card -->
-      <div id="activeTaskCard" class="bg-dark-900 rounded-2xl border border-dark-700 p-5 shadow-xl relative space-y-4">
-        <div class="flex items-center justify-between pb-3 border-b border-dark-700">
-          <div class="flex items-center space-x-2">
-            <i data-lucide="activity" class="w-4 h-4 text-teal-400"></i>
-            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Tiến trình trực tiếp</h2>
-          </div>
-          <span id="taskStatusBadge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-dark-800 text-slate-400 border border-dark-700">
-            Sẵn sàng
-          </span>
-        </div>
-
-        <div id="monitorEmptyState" class="py-12 flex flex-col items-center justify-center text-center text-slate-500">
-          <i data-lucide="inbox" class="w-10 h-10 mb-2 opacity-40"></i>
-          <p class="text-xs">Chưa có tác vụ tải nào đang hoạt động</p>
-          <p class="text-[11px] text-slate-600 mt-1">Tìm kiếm hoặc dán liên kết bên trái để tải</p>
-        </div>
-
-        <div id="monitorActiveState" class="hidden space-y-4">
-          <div>
-            <h4 id="monTitle" class="text-xs font-semibold text-white truncate">Đang tải video...</h4>
-            <p id="monDetails" class="text-[11px] text-teal-400 mt-0.5">1080p Full HD (16:9) • Chuẩn CapCut</p>
-          </div>
-
-          <div class="space-y-1.5">
-            <div class="flex justify-between text-xs">
-              <span id="monProgressPercent" class="font-mono font-bold text-teal-400">0%</span>
-              <span id="monProgressSegments" class="font-mono text-slate-400">0 / 0 phân đoạn</span>
+      <aside class="workspace-side" aria-label="Tiến độ và lưu trữ">
+        <section class="panel activity-panel" aria-labelledby="activity-title">
+          <header class="panel-heading">
+            <div class="heading-group"><span class="section-icon" aria-hidden="true">⌁</span><h2 id="activity-title">Tiến độ tải</h2></div>
+            <span id="activityBadge" class="status-pill" data-status="idle" role="status"><span aria-hidden="true"></span><span id="activityLabel">Sẵn sàng</span></span>
+          </header>
+          <div class="panel-body">
+            <div id="activityEmpty" class="empty-activity">
+              <span class="empty-icon" aria-hidden="true">↓</span>
+              <strong>Chưa có lượt tải đang chạy</strong>
+              <p id="idleMessage">Tiến độ sẽ xuất hiện khi video bắt đầu tải.</p>
             </div>
-            <div class="w-full h-2.5 bg-dark-950 rounded-full overflow-hidden border border-dark-700 p-0.5">
-              <div id="monProgressBar" class="h-full bg-gradient-to-r from-teal-400 to-twitch-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            <div id="activityCurrent" hidden>
+              <div class="progress-title"><h3 id="activeTitle"></h3><strong id="progressValue">0%</strong></div>
+              <progress id="downloadProgress" max="100" value="0" aria-label="Tiến độ tác vụ"></progress>
+              <p id="segmentProgress" class="hint"></p>
+              <dl class="progress-metrics">
+                <div><dt>Tốc độ</dt><dd id="activeSpeed">—</dd></div>
+                <div><dt>Đã tải</dt><dd id="activeSize">—</dd></div>
+                <div><dt>Còn lại</dt><dd id="activeEta">—</dd></div>
+                <div><dt>Đã chạy</dt><dd id="activeElapsed">0 phút 00 giây</dd></div>
+                <div><dt>Chỉnh sửa</dt><dd id="activeEdit">—</dd></div>
+              </dl>
+              <div class="activity-actions"><button id="cancelActive" class="button button-quiet" type="button">Hủy lượt tải</button></div>
+              <details class="advanced"><summary>Nhật ký xử lý</summary><pre id="activityLogs" class="logs"></pre></details>
             </div>
           </div>
+        </section>
 
-          <div class="grid grid-cols-3 gap-2 py-2">
-            <div class="p-2.5 rounded-xl bg-dark-950 border border-dark-700/60 text-center">
-              <span class="block text-[10px] text-slate-500 uppercase">Tốc độ</span>
-              <span id="monSpeed" class="block font-mono text-xs font-bold text-cyan-400 mt-0.5">0.00 MB/s</span>
+        <section class="panel storage-panel" aria-labelledby="storage-title">
+          <div class="storage-info"><span class="section-icon" aria-hidden="true">▱</span><div><h2 id="storage-title">Lưu vào máy</h2><code id="storagePath">Đang đọc vị trí…</code></div></div>
+          <button id="copyStorage" class="button button-quiet" type="button" disabled>Sao chép</button>
+          <button id="changeStorage" class="button button-secondary" type="button">Đổi thư mục</button>
+          <p id="storageWarning" class="form-feedback" role="status" hidden></p>
+        </section>
+
+        <section class="panel queue-panel" id="queue" aria-labelledby="queue-title">
+          <header class="panel-heading">
+            <div class="heading-group"><span class="section-icon" aria-hidden="true">☷</span><h2 id="queue-title">Hàng đợi</h2></div>
+            <button id="pauseQueue" class="button button-quiet" aria-pressed="false" type="button" disabled>Tạm dừng</button>
+          </header>
+          <div class="panel-body">
+            <div class="queue-counts">
+              <div><strong id="pendingCount">0</strong><span>Đang chờ</span></div>
+              <div><strong id="completedCount">0</strong><span>Hoàn tất</span></div>
+              <div><strong id="failedCount">0</strong><span>Lỗi / đã hủy</span></div>
             </div>
-            <div class="p-2.5 rounded-xl bg-dark-950 border border-dark-700/60 text-center">
-              <span class="block text-[10px] text-slate-500 uppercase">Đã tải</span>
-              <span id="monDownloaded" class="block font-mono text-xs font-bold text-white mt-0.5">0 MB</span>
+            <div id="queueFilters" class="segmented queue-filters" aria-label="Lọc hàng đợi">
+              <button type="button" data-filter="all" aria-pressed="true">Tất cả</button>
+              <button type="button" data-filter="pending" aria-pressed="false">Đang chờ</button>
+              <button type="button" data-filter="completed" aria-pressed="false">Hoàn tất</button>
+              <button type="button" data-filter="failed" aria-pressed="false">Lỗi / hủy</button>
             </div>
-            <div class="p-2.5 rounded-xl bg-dark-950 border border-dark-700/60 text-center">
-              <span class="block text-[10px] text-slate-500 uppercase">Còn lại (ETA)</span>
-              <span id="monEta" class="block font-mono text-xs font-bold text-amber-400 mt-0.5">--</span>
-            </div>
+            <p id="queueFeedback" class="hint" role="status">Đang đọc hàng đợi…</p>
+            <ul id="queueList" class="queue-list"></ul>
+            <div class="queue-footer"><button id="clearHistory" class="button button-quiet" type="button" disabled>Xóa lịch sử</button></div>
           </div>
-
-          <div id="monCompletedActions" class="hidden flex flex-col sm:flex-row gap-2 pt-2">
-            <a id="btnSaveFile" href="#" download class="flex-1 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs flex items-center justify-center space-x-1.5 shadow-lg shadow-teal-500/20 transition">
-              <i data-lucide="download" class="w-4 h-4"></i>
-              <span>Lưu về máy (Cho CapCut)</span>
-            </a>
-            <button id="btnPlayPreview" onclick="playCurrentVideo()" class="py-2.5 px-4 rounded-xl bg-dark-800 hover:bg-dark-700 text-white font-medium text-xs flex items-center justify-center space-x-1.5 border border-dark-700 transition">
-              <i data-lucide="play" class="w-4 h-4"></i>
-              <span>Xem trước</span>
-            </button>
-          </div>
-
-          <div id="monCancelContainer" class="pt-1">
-            <button onclick="cancelActiveTask()" class="w-full py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 text-xs font-medium flex items-center justify-center space-x-1.5 transition">
-              <i data-lucide="x-circle" class="w-4 h-4"></i>
-              <span>Hủy tác vụ tải</span>
-            </button>
-          </div>
-
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between text-[10px] text-slate-400">
-              <span class="flex items-center space-x-1">
-                <i data-lucide="terminal" class="w-3 h-3"></i>
-                <span>Nhật ký xử lý FFmpeg & Stream:</span>
-              </span>
-              <button onclick="clearLogs()" class="hover:text-slate-300">Xóa</button>
-            </div>
-            <div id="monTerminalLogs" class="h-28 bg-dark-950 p-2.5 rounded-xl border border-dark-700 font-mono text-[11px] text-slate-400 overflow-y-auto space-y-1 select-text">
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 2. Embedded Video Player Preview -->
-      <div id="videoPlayerCard" class="hidden bg-dark-900 rounded-2xl border border-dark-700 p-4 shadow-xl space-y-3">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center space-x-2">
-            <i data-lucide="play-circle" class="w-4 h-4 text-teal-400"></i>
-            <h3 class="text-xs font-semibold text-white">Trình phát xem trước (Tỷ lệ chuẩn 16:9)</h3>
-          </div>
-          <button onclick="closePlayer()" class="text-slate-400 hover:text-white">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
-        <div class="w-full aspect-video rounded-xl overflow-hidden bg-black">
-          <video id="html5VideoPlayer" controls class="w-full h-full object-contain"></video>
-        </div>
-      </div>
-
-      <!-- 3. Download History & File Library Card -->
-      <div class="bg-dark-900 rounded-2xl border border-dark-700 p-5 shadow-xl space-y-4">
-        <div class="flex items-center justify-between pb-3 border-b border-dark-700">
-          <div class="flex items-center space-x-2">
-            <i data-lucide="folder-check" class="w-4 h-4 text-teal-400"></i>
-            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Lịch sử & Thư mục tải về</h2>
-          </div>
-          <div class="flex items-center space-x-2">
-            <button onclick="loadHistory()" class="p-1.5 rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-400 hover:text-teal-400 transition" title="Làm mới">
-              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-            </button>
-            <button id="btnClearAllHistory" onclick="clearAllHistory()" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 border border-rose-500/20 text-[11px] font-medium flex items-center space-x-1.5 transition" title="Xóa toàn bộ lịch sử tải về">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              <span>Xóa toàn bộ</span>
-            </button>
-          </div>
-        </div>
-
-        <div id="historyList" class="space-y-2 max-h-80 overflow-y-auto pr-1">
-          <div class="py-6 text-center text-slate-500 text-xs">Đang tải lịch sử...</div>
-        </div>
-      </div>
-
+        </section>
+      </aside>
     </div>
   </main>
 
-  <!-- MODAL: HƯỚNG DẪN CAPCUT -->
-  <div id="docsModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-dark-900 border border-dark-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
-      <div class="flex items-center justify-between pb-3 border-b border-dark-700">
-        <h3 class="font-bold text-base text-white flex items-center space-x-2">
-          <i data-lucide="sparkles" class="w-5 h-5 text-teal-400"></i>
-          <span>Tối ưu hóa đặc biệt cho CapCut</span>
-        </h3>
-        <button onclick="closeDocsModal()" class="text-slate-400 hover:text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <div class="text-xs text-slate-300 space-y-3 leading-relaxed">
-        <p><strong>1. Chuẩn tỷ lệ 16:9 & 2 mức phân giải:</strong></p>
-        <p class="text-slate-400">Hệ thống cố định tỷ lệ 16:9 chuẩn khung hình video YouTube/TikTok ngang với 2 mức tùy chọn: <strong>1080p Full HD</strong> (mặc định) và <strong>2K QHD</strong> (2560x1440 sắc nét cao).</p>
-        <p><strong>2. Định dạng tương thích 100% CapCut:</strong></p>
-        <ul class="list-disc pl-5 space-y-1 text-slate-400">
-          <li><strong>H.264 / AVC</strong> với chuẩn màu <code>yuv420p</code> (không bị lỗi màn hình xanh/đen khi import vào CapCut).</li>
-          <li><strong>AAC Stereo 48kHz</strong> chất lượng cao.</li>
-          <li>Cờ <code>+faststart</code> đưa metadata lên đầu file giúp CapCut mở và xem trước tức thì.</li>
-        </ul>
-        <p><strong>3. Tải nhiều video vào 1 folder:</strong></p>
-        <p class="text-slate-400">Tại tab Tìm kiếm, bạn có thể tick chọn nhiều video từ danh sách kết quả, nhập tên folder dự án CapCut và bấm tải hàng loạt.</p>
-      </div>
-      <div class="pt-2 text-right">
-        <button onclick="closeDocsModal()" class="px-4 py-2 bg-teal-500 hover:bg-teal-400 text-slate-950 rounded-xl text-xs font-bold">Đã hiểu</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- TOAST CONTAINER -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
-
-  <!-- JAVASCRIPT APPLICATION -->
-  <script>
-    let activeTab = 'search'; // 'search' hoặc 'direct'
-    let currentAnalyzedData = null;
-    let selectedResolution = '1080p'; // '1080p' hoặc '2k'
-    let activeTaskId = null;
-    let sseEventSource = null;
-
-    // Quản lý kết quả tìm kiếm & chọn hàng loạt
-    let searchResultsList = [];
-    let selectedSearchItemIds = new Set();
-
-    document.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
-      checkSystemStatus();
-      loadHistory();
-      // Tự động tìm kiếm mẫu ban đầu
-      executeSearch();
-    });
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      const toast = document.createElement('div');
-      const colorClass = type === 'error'
-        ? 'bg-rose-950/90 border-rose-500 text-rose-200'
-        : type === 'success'
-        ? 'bg-teal-950/90 border-teal-500 text-teal-200'
-        : 'bg-dark-850/90 border-twitch-500 text-slate-200';
-
-      toast.className = `px-4 py-2.5 rounded-xl border shadow-xl text-xs flex items-center space-x-2 backdrop-blur-md transition-all duration-300 pointer-events-auto ${colorClass}`;
-      toast.innerHTML = `<span>${message}</span>`;
-      container.appendChild(toast);
-
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(10px)';
-        setTimeout(() => toast.remove(), 300);
-      }, 4000);
-    }
-
-    async function checkSystemStatus() {
-      try {
-        const res = await fetch('/api/system');
-        const data = await res.json();
-        const badge = document.getElementById('ffmpegBadge');
-        const text = document.getElementById('ffmpegText');
-        if (data.ffmpeg && data.ffmpeg.installed) {
-          badge.classList.remove('hidden');
-          text.textContent = 'FFmpeg: Sẵn sàng';
-        }
-        if (data.downloadDir) {
-          const pathBadge = document.getElementById('storagePathText');
-          if (pathBadge) pathBadge.textContent = data.downloadDir;
-        }
-      } catch (e) {}
-    }
-
-    function onDurationChange() {
-      const minVal = parseInt(document.getElementById('searchDurationMin')?.value || '0', 10);
-      const maxVal = parseInt(document.getElementById('searchDurationMax')?.value || '0', 10);
-      const label = document.getElementById('durationRangeLabel');
-
-      if (label) {
-        if (minVal === 0 && maxVal === 0) {
-          label.textContent = 'Tất cả thời lượng';
-        } else if (maxVal === 0) {
-          label.textContent = `Trên ${formatSecondsToShortText(minVal)}`;
-        } else if (minVal === 0) {
-          label.textContent = `Dưới ${formatSecondsToShortText(maxVal)}`;
-        } else {
-          label.textContent = `${formatSecondsToShortText(minVal)} - ${formatSecondsToShortText(maxVal)}`;
-        }
-      }
-    }
-
-    function setDurationPreset(minSec, maxSec) {
-      if (document.getElementById('searchDurationMin')) {
-        document.getElementById('searchDurationMin').value = String(minSec);
-      }
-      if (document.getElementById('searchDurationMax')) {
-        document.getElementById('searchDurationMax').value = String(maxSec);
-      }
-      onDurationChange();
-      executeSearch();
-    }
-
-    function formatSecondsToShortText(sec) {
-      if (!sec) return '0p';
-      const h = Math.floor(sec / 3600);
-      const m = Math.floor((sec % 3600) / 60);
-      if (h > 0 && m > 0) return `${h}h${m}p`;
-      if (h > 0) return `${h} tiếng`;
-      return `${m} phút`;
-    }
-
-    // Chuyển đổi Tab (Tìm kiếm vs Dán Link)
-    function switchMainTab(tab) {
-      activeTab = tab;
-      const searchPanel = document.getElementById('searchTabPanel');
-      const directPanel = document.getElementById('directTabPanel');
-      const searchBtn = document.getElementById('tabSearchBtn');
-      const directBtn = document.getElementById('tabDirectBtn');
-
-      if (tab === 'search') {
-        searchPanel.classList.remove('hidden');
-        directPanel.classList.add('hidden');
-        searchBtn.className = 'px-4 py-2 rounded-lg text-xs font-semibold flex items-center space-x-2 transition bg-twitch-600 text-white shadow-md';
-        directBtn.className = 'px-4 py-2 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-slate-400 hover:text-white';
-      } else {
-        searchPanel.classList.add('hidden');
-        directPanel.classList.remove('hidden');
-        directBtn.className = 'px-4 py-2 rounded-lg text-xs font-semibold flex items-center space-x-2 transition bg-twitch-600 text-white shadow-md';
-        searchBtn.className = 'px-4 py-2 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-slate-400 hover:text-white';
-      }
-      lucide.createIcons();
-    }
-
-    // ==================== YÊU CẦU 1: TÌM KIẾM & BỘ LỌC ====================
-    function setSearchSample(val) {
-      document.getElementById('searchInput').value = val;
-      executeSearch();
-    }
-
-    async function executeSearch() {
-      const query = document.getElementById('searchInput').value.trim();
-      const category = document.getElementById('searchCategory').value;
-      const country = document.getElementById('searchCountry')?.value || 'all';
-      const minDuration = parseInt(document.getElementById('searchDurationMin')?.value || '0', 10);
-      const maxDuration = parseInt(document.getElementById('searchDurationMax')?.value || '0', 10);
-      const sortBy = document.getElementById('searchSortBy').value;
-
-      const btn = document.getElementById('btnDoSearch');
-      btn.disabled = true;
-      btn.innerHTML = `<span class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span><span>Đang lọc...</span>`;
-
-      try {
-        const res = await fetch('/api/search', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query, category, country, minDuration, maxDuration, sortBy, limit: 30 })
-        });
-        const data = await res.json();
-
-        if (!res.ok || !data.success) throw new Error(data.error || 'Lỗi tìm kiếm.');
-
-        searchResultsList = data.items || [];
-        selectedSearchItemIds.clear();
-        renderSearchResults(searchResultsList);
-      } catch (err) {
-        showToast(err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `<i data-lucide="search" class="w-4 h-4"></i><span>Lọc & Tìm kiếm</span>`;
-        lucide.createIcons();
-      }
-    }
-
-    function renderSearchResults(items) {
-      const section = document.getElementById('searchResultsSection');
-      const grid = document.getElementById('searchResultsGrid');
-      const countEl = document.getElementById('searchResultsCount');
-
-      section.classList.remove('hidden');
-      countEl.textContent = `Tìm thấy ${items.length} video phù hợp`;
-      grid.innerHTML = '';
-      updateBatchToolbar();
-
-      if (items.length === 0) {
-        grid.innerHTML = `<div class="col-span-2 py-8 text-center text-slate-500 text-xs">Không tìm thấy video nào phù hợp với bộ lọc.</div>`;
-        return;
-      }
-
-      items.forEach(item => {
-        const card = document.createElement('div');
-        const isSelected = selectedSearchItemIds.has(item.id);
-        const isVod = item.type === 'vod';
-        card.id = `search_card_${item.id}`;
-        card.className = `p-3 rounded-xl border flex flex-col justify-between space-y-2.5 transition ${
-          isSelected
-            ? 'bg-dark-850 border-teal-500/80 shadow-lg shadow-teal-500/10'
-            : isVod
-            ? 'bg-dark-950/95 border-dark-700/80 hover:border-twitch-500/60 hover:shadow-lg hover:shadow-twitch-950/20'
-            : 'bg-dark-950 border-dark-700/80 hover:border-dark-600'
-        }`;
-
-        card.innerHTML = `
-          <div class="flex space-x-3">
-            <div class="pt-1">
-              <input
-                type="checkbox"
-                ${isSelected ? 'checked' : ''}
-                onchange="toggleSelectItem('${item.id}', this.checked)"
-                class="w-4 h-4 rounded text-teal-500 focus:ring-teal-400 bg-dark-800 border-dark-600 cursor-pointer"
-              >
-            </div>
-            <div class="relative w-28 aspect-video rounded-lg overflow-hidden bg-dark-900 border border-dark-700/80 shrink-0">
-              <img src="${item.thumbnailUrl || ''}" class="w-full h-full object-cover">
-              <span class="absolute bottom-1 right-1 px-1 py-0.2 rounded bg-black/85 font-mono text-[9px] text-white">
-                ${item.formattedDuration}
-              </span>
-              <span class="absolute top-1 left-1 px-1.5 py-0.2 rounded-full text-[8px] font-bold uppercase shadow-sm ${
-                isVod ? 'bg-twitch-600 text-white' : 'bg-pink-600 text-white'
-              }">
-                ${isVod ? '🟣 ĐÃ LIVE' : 'CLIP'}
-              </span>
-            </div>
-            <div class="min-w-0 flex-1">
-              <h4 class="text-xs font-semibold text-white truncate" title="${item.title}">${item.title}</h4>
-              <div class="text-[10px] ${isVod ? 'text-twitch-400' : 'text-teal-400'} font-medium mt-0.5 flex items-center space-x-1">
-                <i data-lucide="user" class="w-3 h-3 text-slate-500"></i>
-                <span>${item.broadcaster}</span>
-              </div>
-              <div class="flex items-center space-x-2 text-[10px] text-slate-400 mt-1">
-                <span>${(item.viewCount || 0).toLocaleString()} views</span>
-                <span>•</span>
-                <span class="truncate">${item.game || 'Game'}</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="flex justify-between items-center pt-1 border-t border-dark-800 text-[11px]">
-            <span class="text-[10px] text-slate-500 flex items-center space-x-1">
-              <span>Đã live:</span>
-              <span>${new Date(item.createdAt).toLocaleDateString()}</span>
-            </span>
-            <button
-              onclick="loadSingleVideoToStudio('${item.url}')"
-              class="px-2.5 py-1 rounded-lg bg-dark-800 hover:bg-teal-500 hover:text-slate-950 text-slate-300 font-medium text-[10px] transition flex items-center space-x-1"
-            >
-              <i data-lucide="sliders" class="w-3 h-3"></i>
-              <span>Chọn video này</span>
-            </button>
-          </div>
-        `;
-        grid.appendChild(card);
-      });
-
-      lucide.createIcons();
-    }
-
-    // ==================== YÊU CẦU 2: CHỌN HÀNG LOẠT VÀO 1 FOLDER ====================
-    function toggleSelectItem(id, isChecked) {
-      if (isChecked) selectedSearchItemIds.add(id);
-      else selectedSearchItemIds.delete(id);
-
-      const card = document.getElementById(`search_card_${id}`);
-      if (card) {
-        if (isChecked) {
-          card.className = 'p-3 rounded-xl border flex flex-col justify-between space-y-2.5 transition bg-dark-850 border-teal-500/80 shadow-lg shadow-teal-500/10';
-        } else {
-          card.className = 'p-3 rounded-xl border flex flex-col justify-between space-y-2.5 transition bg-dark-950 border-dark-700/80 hover:border-dark-600';
-        }
-      }
-      updateBatchToolbar();
-    }
-
-    function toggleSelectAllResults(selectAll) {
-      selectedSearchItemIds.clear();
-      if (selectAll) {
-        searchResultsList.forEach(item => selectedSearchItemIds.add(item.id));
-      }
-      renderSearchResults(searchResultsList);
-    }
-
-    function updateBatchToolbar() {
-      const toolbar = document.getElementById('batchToolbar');
-      const countBadge = document.getElementById('selectedCountBadge');
-      const count = selectedSearchItemIds.size;
-
-      if (count > 0) {
-        toolbar.classList.remove('hidden');
-        countBadge.textContent = `Đã chọn: ${count} video`;
-      } else {
-        toolbar.classList.add('hidden');
-      }
-    }
-
-    async function startBatchDownload() {
-      const count = selectedSearchItemIds.size;
-      if (count === 0) {
-        showToast('Vui lòng chọn ít nhất 1 video để tải hàng loạt!', 'error');
-        return;
-      }
-
-      const folderName = document.getElementById('batchFolderName').value.trim() || `CapCut_Batch_${Date.now()}`;
-      const selectedItems = searchResultsList.filter(item => selectedSearchItemIds.has(item.id));
-      const concurrency = 1; // Yêu cầu 1: Chỉ 1 luồng tải duy nhất
-
-      const btn = document.getElementById('btnStartBatch');
-      btn.disabled = true;
-      btn.innerHTML = `<span class="w-3.5 h-3.5 border-2 border-black/30 border-t-black rounded-full animate-spin"></span><span>Đang tạo ${count} tác vụ...</span>`;
-
-      try {
-        const res = await fetch('/api/batch-download', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            items: selectedItems,
-            targetFolder: folderName,
-            resolution: selectedResolution, // 1080p hoặc 2k
-            format: 'mp4',
-            concurrency
-          })
-        });
-        const data = await res.json();
-
-        if (!res.ok || !data.success) throw new Error(data.error || 'Lỗi khởi chạy batch download.');
-
-        showToast(`Đã tạo thành công ${data.count} tác vụ tải vào thư mục "${data.targetFolder}"!`, 'success');
-        if (data.tasks && data.tasks.length > 0) {
-          activeTaskId = data.tasks[0].id;
-          setupActiveTaskMonitor(data.tasks[0]);
-        }
-        loadHistory();
-      } catch (err) {
-        showToast(err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `<i data-lucide="folder-down" class="w-4 h-4"></i><span>Tải các video vào Folder này</span>`;
-        lucide.createIcons();
-      }
-    }
-
-    // Load một video từ tìm kiếm vào Studio chi tiết
-    function loadSingleVideoToStudio(url) {
-      document.getElementById('twitchUrlInput').value = url;
-      analyzeUrl();
-      document.getElementById('downloadOptionsCard').scrollIntoView({ behavior: 'smooth' });
-    }
-
-    // ==================== YÊU CẦU 4: CHỌN ĐỘ PHÂN GIẢI 1080P VÀ 2K ====================
-    function selectResolution(res) {
-      selectedResolution = res;
-      const btn1080 = document.getElementById('res_1080p');
-      const btn2k = document.getElementById('res_2k');
-
-      if (res === '1080p') {
-        btn1080.className = 'res-btn p-3.5 rounded-xl border border-teal-500 bg-teal-500/10 text-left flex items-center justify-between transition';
-        btn2k.className = 'res-btn p-3.5 rounded-xl border border-dark-700 bg-dark-950/60 hover:bg-dark-800 text-left flex items-center justify-between transition';
-        btn1080.querySelector('.res-icon').setAttribute('data-lucide', 'check-circle');
-        btn1080.querySelector('.res-icon').className = 'w-4 h-4 text-teal-400 res-icon';
-        btn2k.querySelector('.res-icon').setAttribute('data-lucide', 'circle');
-        btn2k.querySelector('.res-icon').className = 'w-4 h-4 text-dark-600 res-icon';
-      } else {
-        btn2k.className = 'res-btn p-3.5 rounded-xl border border-teal-500 bg-teal-500/10 text-left flex items-center justify-between transition';
-        btn1080.className = 'res-btn p-3.5 rounded-xl border border-dark-700 bg-dark-950/60 hover:bg-dark-800 text-left flex items-center justify-between transition';
-        btn2k.querySelector('.res-icon').setAttribute('data-lucide', 'check-circle');
-        btn2k.querySelector('.res-icon').className = 'w-4 h-4 text-teal-400 res-icon';
-        btn1080.querySelector('.res-icon').setAttribute('data-lucide', 'circle');
-        btn1080.querySelector('.res-icon').className = 'w-4 h-4 text-dark-600 res-icon';
-      }
-      lucide.createIcons();
-    }
-
-    // ==================== PHÂN TÍCH LINK & TẢI ĐƠN ====================
-    async function pasteFromClipboard() {
-      try {
-        const text = await navigator.clipboard.readText();
-        if (text) {
-          document.getElementById('twitchUrlInput').value = text.trim();
-          analyzeUrl();
-        }
-      } catch (err) {
-        showToast('Hãy dán bằng Ctrl+V.', 'error');
-      }
-    }
-
-    async function analyzeUrl() {
-      const urlInput = document.getElementById('twitchUrlInput').value.trim();
-      if (!urlInput) {
-        showToast('Vui lòng nhập đường link Twitch!', 'error');
-        return;
-      }
-
-      const btn = document.getElementById('btnAnalyze');
-      btn.disabled = true;
-      btn.innerHTML = `<span class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span><span>Đang phân tích...</span>`;
-
-      try {
-        const res = await fetch('/api/info', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: urlInput })
-        });
-        const data = await res.json();
-
-        if (!res.ok || !data.success) throw new Error(data.error || 'Lỗi trích xuất video.');
-
-        currentAnalyzedData = data;
-        renderVideoMetadata(data);
-
-        document.getElementById('videoMetadataCard').classList.remove('hidden');
-        document.getElementById('downloadOptionsCard').classList.remove('hidden');
-
-        showToast('Phân tích thông tin video thành công!', 'success');
-      } catch (err) {
-        showToast(err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Phân tích</span>`;
-        lucide.createIcons();
-      }
-    }
-
-    function renderVideoMetadata(data) {
-      document.getElementById('metaThumbnail').src = data.thumbnailUrl || '';
-      document.getElementById('metaDurationBadge').textContent = data.formattedDuration;
-      document.getElementById('metaTypeBadge').textContent = (data.type === 'vod' ? 'ĐÃ LIVE (VOD)' : data.type).toUpperCase();
-      document.getElementById('metaTitle').textContent = data.title;
-      document.getElementById('metaTitle').title = data.title;
-      document.getElementById('metaBroadcaster').textContent = data.broadcaster;
-      document.getElementById('metaGame').textContent = data.game;
-      document.getElementById('metaViews').textContent = `${(data.viewCount || 0).toLocaleString()} lượt xem`;
-      document.getElementById('metaDuration').textContent = `Thời lượng: ${data.formattedDuration}`;
-    }
-
-    async function startDownloadTask() {
-      if (!currentAnalyzedData) {
-        showToast('Vui lòng phân tích liên kết Twitch trước!', 'error');
-        return;
-      }
-
-      const quality = currentAnalyzedData.qualities.find(q => q.id === selectedResolution) || currentAnalyzedData.qualities[0];
-      const targetFolder = document.getElementById('singleTargetFolder').value.trim();
-
-      const payload = {
-        type: currentAnalyzedData.type,
-        title: currentAnalyzedData.title,
-        broadcaster: currentAnalyzedData.broadcaster,
-        game: currentAnalyzedData.game,
-        thumbnailUrl: currentAnalyzedData.thumbnailUrl,
-        duration: currentAnalyzedData.durationSeconds,
-        format: 'mp4',
-        resolution: selectedResolution, // 1080p hoặc 2k
-        qualityLabel: quality.label,
-        targetFolder,                    // Lưu vào folder
-        concurrency: 1                   // Yêu cầu 1: Chỉ 1 luồng duy nhất
-      };
-
-      if (currentAnalyzedData.type === 'clip') {
-        payload.downloadUrl = quality.url;
-      } else {
-        payload.subM3u8Url = quality.url;
-      }
-
-      const btn = document.getElementById('btnStartDownload');
-      btn.disabled = true;
-      btn.innerHTML = `<span class="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin"></span><span>Đang tạo tác vụ...</span>`;
-
-      try {
-        const res = await fetch('/api/download', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-
-        if (!res.ok || !data.success) throw new Error(data.error || 'Lỗi khởi chạy tải.');
-
-        activeTaskId = data.taskId;
-        setupActiveTaskMonitor(data.metadata);
-        showToast('Tác vụ tải video CapCut đã bắt đầu!', 'success');
-      } catch (err) {
-        showToast(err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `<i data-lucide="download" class="w-5 h-5 text-slate-950"></i><span>Bắt đầu tải Video chuẩn CapCut</span>`;
-        lucide.createIcons();
-      }
-    }
-
-    function setupActiveTaskMonitor(task) {
-      document.getElementById('monitorEmptyState').classList.add('hidden');
-      document.getElementById('monitorActiveState').classList.remove('hidden');
-
-      document.getElementById('monTitle').textContent = task.title;
-      document.getElementById('monDetails').textContent = `${task.resolution.toUpperCase()} 16:9 • Chuẩn CapCut ${task.targetFolder ? `• Thư mục: ${task.targetFolder}` : ''}`;
-      document.getElementById('taskStatusBadge').textContent = 'Đang tải';
-      document.getElementById('taskStatusBadge').className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-teal-500/10 text-teal-300 border border-teal-500/30';
-
-      document.getElementById('monCompletedActions').classList.add('hidden');
-      document.getElementById('monCancelContainer').classList.remove('hidden');
-
-      if (sseEventSource) sseEventSource.close();
-
-      sseEventSource = new EventSource(`/api/tasks/${task.id}/events`);
-
-      sseEventSource.addEventListener('progress', (e) => {
-        const p = JSON.parse(e.data);
-        updateProgressUI(p);
-      });
-
-      sseEventSource.addEventListener('log', (e) => {
-        const d = JSON.parse(e.data);
-        appendLog(d.log);
-      });
-
-      sseEventSource.addEventListener('complete', (e) => {
-        const meta = JSON.parse(e.data);
-        onTaskComplete(meta);
-      });
-
-      sseEventSource.addEventListener('error', (e) => {
-        try {
-          const d = JSON.parse(e.data);
-          showToast(`Lỗi tác vụ: ${d.error}`, 'error');
-        } catch (err) {}
-      });
-    }
-
-    function updateProgressUI(p) {
-      document.getElementById('monProgressPercent').textContent = `${p.percent}%`;
-      document.getElementById('monProgressBar').style.width = `${p.percent}%`;
-      if (p.totalSegments) {
-        document.getElementById('monProgressSegments').textContent = `${p.completedSegments || 0} / ${p.totalSegments} phân đoạn`;
-      }
-      document.getElementById('monSpeed').textContent = `${p.speedMBs || '0.00'} MB/s`;
-      document.getElementById('monDownloaded').textContent = `${p.downloadedMB || '0.00'} MB`;
-      document.getElementById('monEta').textContent = p.etaSeconds ? `${p.etaSeconds}s` : '--';
-
-      if (p.status === 'remuxing') {
-        document.getElementById('taskStatusBadge').textContent = 'Đang ghép nối CapCut (FFmpeg)';
-        document.getElementById('taskStatusBadge').className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20';
-      }
-    }
-
-    function appendLog(line) {
-      const logs = document.getElementById('monTerminalLogs');
-      const p = document.createElement('div');
-      p.textContent = line;
-      logs.appendChild(p);
-      logs.scrollTop = logs.scrollHeight;
-    }
-
-    function clearLogs() {
-      document.getElementById('monTerminalLogs').innerHTML = '';
-    }
-
-    function onTaskComplete(meta) {
-      if (sseEventSource) sseEventSource.close();
-
-      document.getElementById('taskStatusBadge').textContent = 'Hoàn tất';
-      document.getElementById('taskStatusBadge').className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
-
-      document.getElementById('monProgressPercent').textContent = '100%';
-      document.getElementById('monProgressBar').style.width = '100%';
-      document.getElementById('monEta').textContent = 'Xong';
-
-      document.getElementById('monCancelContainer').classList.add('hidden');
-      const completedActions = document.getElementById('monCompletedActions');
-      completedActions.classList.remove('hidden');
-
-      const saveBtn = document.getElementById('btnSaveFile');
-      saveBtn.href = `${meta.fileUrl}?download=1`;
-      saveBtn.download = meta.finalFileName;
-
-      showToast(`🎉 Video "${meta.title}" đã tải xong chuẩn CapCut!`, 'success');
-      loadHistory();
-      lucide.createIcons();
-    }
-
-    async function cancelActiveTask() {
-      if (!activeTaskId) return;
-      if (!confirm('Bạn có chắc chắn muốn hủy tác vụ này?')) return;
-
-      try {
-        await fetch(`/api/tasks/${activeTaskId}/cancel`, { method: 'POST' });
-        if (sseEventSource) sseEventSource.close();
-        document.getElementById('taskStatusBadge').textContent = 'Đã hủy';
-        document.getElementById('taskStatusBadge').className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20';
-        showToast('Đã hủy tác vụ tải.', 'info');
-      } catch (e) {}
-    }
-
-    function playCurrentVideo() {
-      const saveBtn = document.getElementById('btnSaveFile');
-      if (saveBtn && saveBtn.href) {
-        openPlayer(saveBtn.href.replace('?download=1', ''));
-      }
-    }
-
-    function openPlayer(url) {
-      const card = document.getElementById('videoPlayerCard');
-      const player = document.getElementById('html5VideoPlayer');
-      player.src = url;
-      card.classList.remove('hidden');
-      player.play().catch(() => {});
-      card.scrollIntoView({ behavior: 'smooth' });
-      lucide.createIcons();
-    }
-
-    function closePlayer() {
-      const card = document.getElementById('videoPlayerCard');
-      const player = document.getElementById('html5VideoPlayer');
-      player.pause();
-      player.src = '';
-      card.classList.add('hidden');
-    }
-
-    async function loadHistory() {
-      try {
-        const res = await fetch('/api/history');
-        const list = await res.json();
-        const container = document.getElementById('historyList');
-        const btnClear = document.getElementById('btnClearAllHistory');
-
-        if (!list || list.length === 0) {
-          container.innerHTML = `<div class="py-6 text-center text-slate-500 text-xs">Chưa có video nào trong lịch sử.</div>`;
-          if (btnClear) {
-            btnClear.disabled = true;
-            btnClear.classList.add('opacity-40', 'cursor-not-allowed');
-          }
-          return;
-        }
-
-        if (btnClear) {
-          btnClear.disabled = false;
-          btnClear.classList.remove('opacity-40', 'cursor-not-allowed');
-        }
-
-        container.innerHTML = '';
-        list.forEach(item => {
-          const isDone = item.status === 'completed';
-          const card = document.createElement('div');
-          card.className = 'p-3 rounded-xl bg-dark-950 border border-dark-700/80 flex items-center justify-between space-x-3 hover:border-dark-600 transition';
-
-          card.innerHTML = `
-            <div class="flex items-center space-x-3 min-w-0">
-              <div class="w-12 h-8 rounded bg-dark-800 border border-dark-700 shrink-0 overflow-hidden relative">
-                ${item.thumbnailUrl ? `<img src="${item.thumbnailUrl}" class="w-full h-full object-cover">` : '<div class="w-full h-full flex items-center justify-center text-[10px] text-slate-600">N/A</div>'}
-              </div>
-              <div class="min-w-0">
-                <h4 class="text-xs font-semibold text-white truncate" title="${item.title}">${item.title}</h4>
-                <div class="flex items-center space-x-2 text-[10px] text-slate-400 mt-0.5">
-                  <span class="px-1.5 py-0.2 rounded bg-teal-500/10 text-teal-300 font-bold uppercase">${item.resolution || '1080P'}</span>
-                  ${item.targetFolder ? `<span class="px-1.5 py-0.2 rounded bg-dark-800 text-amber-300 truncate max-w-[100px]">📁 ${item.targetFolder}</span>` : ''}
-                  <span>${item.fileSizeMB ? item.fileSizeMB + ' MB' : ''}</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="flex items-center space-x-1 shrink-0">
-              ${isDone ? `
-                <button onclick="openPlayer('${item.fileUrl}')" class="p-1.5 rounded-lg bg-dark-800 hover:bg-teal-500 hover:text-slate-950 text-slate-300 transition" title="Xem trước">
-                  <i data-lucide="play" class="w-3.5 h-3.5"></i>
-                </button>
-                <a href="${item.fileUrl}?download=1" download="${item.finalFileName}" class="p-1.5 rounded-lg bg-dark-800 hover:bg-teal-500 hover:text-slate-950 text-slate-300 transition" title="Lưu về máy">
-                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                </a>
-              ` : ''}
-              <button onclick="deleteHistoryItem('${item.id}')" class="p-1.5 rounded-lg bg-dark-800 hover:bg-rose-600 text-slate-300 hover:text-white transition" title="Xóa">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-          `;
-          container.appendChild(card);
-        });
-
-        lucide.createIcons();
-      } catch (e) {}
-    }
-
-    async function deleteHistoryItem(id) {
-      if (!confirm('Bạn có chắc muốn xóa video này khỏi lịch sử?')) return;
-      try {
-        await fetch(`/api/history/${id}`, { method: 'DELETE' });
-        showToast('Đã xóa video khỏi lịch sử.', 'info');
-        loadHistory();
-      } catch (e) {}
-    }
-
-    async function clearAllHistory() {
-      if (!confirm('Bạn có chắc chắn muốn xóa toàn bộ lịch sử tải về không? Thao tác này sẽ xóa toàn bộ danh sách tác vụ trong lịch sử.')) return;
-      try {
-        const res = await fetch('/api/history', { method: 'DELETE' });
-        const data = await res.json();
-        if (data.success) {
-          showToast('Đã xóa toàn bộ lịch sử thành công.', 'success');
-          loadHistory();
-        } else {
-          showToast(data.error || 'Lỗi khi xóa lịch sử', 'error');
-        }
-      } catch (e) {
-        showToast('Không thể kết nối máy chủ để xóa lịch sử.', 'error');
-      }
-    }
-
-    function openDocsModal() {
-      document.getElementById('docsModal').classList.remove('hidden');
-      lucide.createIcons();
-    }
-
-    function closeDocsModal() {
-      document.getElementById('docsModal').classList.add('hidden');
-    }
-  </script>
+  <dialog id="storageDialog" class="dialog" aria-labelledby="storageDialogTitle">
+    <div class="dialog-heading"><h2 id="storageDialogTitle">Đổi thư mục lưu trữ</h2><form method="dialog"><button class="button button-quiet">Đóng</button></form></div>
+    <form id="storageForm" class="panel-body">
+      <label for="storageDirectory">Đường dẫn thư mục trên máy chủ</label>
+      <input id="storageDirectory" required autocomplete="off" aria-describedby="storageHelp storageFeedback">
+      <p id="storageHelp" class="hint">Áp dụng cho lượt tải mới và được nhớ sau khi khởi động lại. Video đã tải và các lượt đã xếp hàng giữ vị trí cũ.</p>
+      <p id="storageFeedback" class="form-feedback" role="status" hidden></p>
+      <div class="activity-actions"><button id="saveStorage" class="button button-primary" type="submit">Lưu thư mục</button></div>
+    </form>
+  </dialog>
+  <dialog id="previewDialog" class="dialog preview-dialog" aria-labelledby="previewTitle">
+    <div class="dialog-heading"><h2 id="previewTitle">Xem trước video</h2><form method="dialog"><button class="button button-quiet">Đóng</button></form></div>
+    <video id="previewPlayer" controls playsinline></video>
+  </dialog>
+  <dialog id="helpDialog" class="dialog" aria-labelledby="helpTitle">
+    <div class="dialog-heading"><h2 id="helpTitle">Sử dụng Twitch Studio</h2><form method="dialog"><button class="button button-quiet">Đóng</button></form></div>
+    <ol class="help-steps">
+      <li>Dán link và phân tích video, dán nhiều link để tải theo nhóm hoặc tìm video trên Twitch.</li>
+      <li>Chọn cấu hình xuất rồi đưa video vào hàng đợi. Chế độ giữ chất lượng gốc dùng độ phân giải có sẵn trên Twitch.</li>
+      <li>Xem tiến độ tải, ghép và chỉnh sửa. Tệp hoàn tất xuất hiện trong thư mục lưu vào máy.</li>
+    </ol>
+  </dialog>
+  <div id="toastRegion" class="toast-region" role="status" aria-atomic="true"></div>
 </body>
 </html>
