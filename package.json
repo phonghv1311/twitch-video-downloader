@@ -6,6 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "cli": "node cli.js",
+    "build:exe": "node scripts/build-exe.js",
+    "test:exe": "node tests/exe.test.js",
     "test": "node tests/twitch.test.js && node tests/task-manager.test.js && node tests/ffmpeg.test.js && node tests/studio.test.js && node tests/server.test.js"
   },
   "keywords": [

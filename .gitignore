@@ -1,4 +1,10 @@
 node_modules/
+build/
+dist/
+/TwitchVideoDownloader.exe
+/ffmpeg.exe
+/FFmpeg-LICENSE.txt
+/Node-LICENSE.txt
 public/outputs/*/
 !public/outputs/tasks/
 public/outputs/tasks/*/

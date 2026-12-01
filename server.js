@@ -532,28 +532,33 @@ async function requestHandler(req, res) {
   res.end('404 Không tìm thấy trang yêu cầu');
 }
 
-function startServer(port = INITIAL_PORT, maxAttempts = 10) {
+function startServer(port = INITIAL_PORT, maxAttempts = 10, options = {}) {
   const server = http.createServer(requestHandler);
 
-  server.listen(port, () => {
+  server.listen(port, options.host, () => {
+    const actualPort = server.address().port;
+    const url = `http://${options.host || 'localhost'}:${actualPort}`;
     console.log('');
     console.log('===============================================================');
     console.log(`🚀 Twitch Video Downloader Studio đang chạy tại:`);
-    console.log(`   👉 http://localhost:${port}`);
+    console.log(`   👉 ${url}`);
     console.log('===============================================================');
     console.log('✨ Sẵn sàng phân tích, tìm kiếm và tải video Twitch chuẩn CapCut.');
     console.log('');
+    options.onListening?.(url);
   });
 
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE' && maxAttempts > 0) {
       console.log(`⚠️  Cổng ${port} đang bận, đang chuyển sang cổng ${port + 1}...`);
-      startServer(port + 1, maxAttempts - 1);
+      startServer(port + 1, maxAttempts - 1, options);
     } else {
       console.error('❌ Lỗi khởi động máy chủ:', err.message);
       process.exit(1);
     }
   });
+  return server;
 }
 
-startServer();
+if (require.main === module) startServer();
+module.exports = { startServer };

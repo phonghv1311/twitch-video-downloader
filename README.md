@@ -85,6 +85,30 @@ twitch-video-downloader/
 
 ## 🚀 Hướng dẫn khởi chạy
 
+### Bản `.exe` portable cho Windows
+
+Mở thư mục `dist/TwitchVideoDownloader` rồi nhấp đúp **`TwitchVideoDownloader.exe`**.
+Chương trình tự mở Web Studio trong trình duyệt khi máy chủ sẵn sàng. Không cần cài Node.js;
+giữ `ffmpeg.exe` cùng thư mục với chương trình. Khi chuyển sang máy khác, sao chép cả thư mục.
+Giữ cửa sổ chương trình mở trong lúc tải; đóng cửa sổ hoặc nhấn `Ctrl+C` để thoát.
+Đóng tab trình duyệt không tắt chương trình. Bản EXE chỉ lắng nghe trên máy cục bộ (`127.0.0.1`).
+
+Mặc định dùng `F:\Video donwload` nếu có ổ F:, nếu không dùng `Downloads\TwitchVideoDownloader`
+trong thư mục người dùng. Có thể đổi vị trí trong Studio hoặc đặt `TWITCH_DOWNLOAD_DIR`.
+Các biến `PORT` và `FFMPEG_PATH` vẫn được hỗ trợ. Đặt `TWITCH_NO_BROWSER=1` để tắt tự mở trình duyệt.
+
+Để tự build: dùng **Windows và Node.js >= 26.9**, cài FFmpeg (có tệp `LICENSE` ở thư mục cha của `bin`), rồi chạy:
+
+```powershell
+npm run build:exe
+npm run test:exe
+```
+
+Build dùng [Node.js SEA/VFS](https://nodejs.org/api/single-executable-applications.html),
+không tải thư viện npm và chỉ nhúng mã ứng dụng cùng giao diện; không nhúng lịch sử hay video.
+Kết quả nằm trong `dist/TwitchVideoDownloader`, kèm giấy phép Node.js và FFmpeg.
+Tệp EXE hiện chưa ký số. Khi phân phối FFmpeg, cần tuân thủ giấy phép của bản build đi kèm.
+
 ### 1. Khởi chạy 1-Click trên Windows:
 Chỉ cần nhấp đúp chuột vào file:
 ```cmd
