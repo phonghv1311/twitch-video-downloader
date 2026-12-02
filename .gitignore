@@ -5,6 +5,18 @@ dist/
 /ffmpeg.exe
 /FFmpeg-LICENSE.txt
 /Node-LICENSE.txt
+# Generated Electron runtime copied beside the root EXE
+/resources/
+/locales/
+/*.dll
+/*.pak
+/*.bin
+/icudtl.dat
+/vk_swiftshader_icd.json
+/LICENSE
+/LICENSES.chromium.html
+/version
+/HUONG-DAN.txt
 public/outputs/*/
 !public/outputs/tasks/
 public/outputs/tasks/*/

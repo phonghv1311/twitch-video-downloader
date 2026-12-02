@@ -1,8 +1,8 @@
 # Twitch Video & Clip Downloader Studio - Chuẩn CapCut 🎮🎬⚡
 
-Web Studio và CLI dùng để tìm kiếm, lọc và tải **Twitch VOD** và **Twitch Clip**. Có thể giữ chất lượng gốc, xuất MP4 2K và gom nhiều video vào một thư mục.
+Ứng dụng desktop Windows, Web Studio và CLI dùng để tìm kiếm, lọc và tải **Twitch VOD** và **Twitch Clip**. Có thể giữ chất lượng gốc, xuất MP4 2K và gom nhiều video vào một thư mục.
 
-Ứng dụng được thiết kế theo triết lý kiến trúc tối giản **Zero External Dependencies** (chạy thuần bằng Node.js tiêu chuẩn) học tập và phát triển dựa trên cấu trúc của dự án `tool-fish-audio`.
+Bộ tải và máy chủ dùng Node.js tiêu chuẩn, không có thư viện npm bên ngoài. Bản desktop đóng gói Electron cùng FFmpeg để chạy độc lập, không cần cài runtime trên máy sử dụng.
 
 ---
 
@@ -88,25 +88,33 @@ twitch-video-downloader/
 ### Bản `.exe` portable cho Windows
 
 Mở thư mục `dist/TwitchVideoDownloader` rồi nhấp đúp **`TwitchVideoDownloader.exe`**.
-Chương trình tự mở Web Studio trong trình duyệt khi máy chủ sẵn sàng. Không cần cài Node.js;
-giữ `ffmpeg.exe` cùng thư mục với chương trình. Khi chuyển sang máy khác, sao chép cả thư mục.
-Giữ cửa sổ chương trình mở trong lúc tải; đóng cửa sổ hoặc nhấn `Ctrl+C` để thoát.
-Đóng tab trình duyệt không tắt chương trình. Bản EXE chỉ lắng nghe trên máy cục bộ (`127.0.0.1`).
+App mở trong **cửa sổ ứng dụng riêng**, có nút thu nhỏ, phóng to và đóng; không mở tab trình duyệt hay cửa sổ terminal.
+Hỗ trợ Windows 10/11 64-bit. Máy sử dụng **không cần cài Node.js, Chrome, WebView2 hoặc FFmpeg**.
+Giữ nguyên các tệp DLL, thư mục `resources`, `locales` và `ffmpeg.exe` cạnh EXE.
+Khi chuyển máy, giải nén toàn bộ ZIP hoặc sao chép cả thư mục; riêng EXE không chứa hết bộ chạy.
+Đóng cửa sổ là thoát app; app hỏi trước nếu đang xử lý video. Mở EXE lần nữa sẽ đưa cửa sổ hiện tại lên trước.
 
 Mặc định dùng `F:\Video donwload` nếu có ổ F:, nếu không dùng `Downloads\TwitchVideoDownloader`
 trong thư mục người dùng. Có thể đổi vị trí trong Studio hoặc đặt `TWITCH_DOWNLOAD_DIR`.
-Các biến `PORT` và `FFMPEG_PATH` vẫn được hỗ trợ. Đặt `TWITCH_NO_BROWSER=1` để tắt tự mở trình duyệt.
+`FFMPEG_PATH` vẫn cho phép dùng FFmpeg khác. Bản desktop dùng một cổng nội bộ ngẫu nhiên trên `127.0.0.1`
+cho API/SSE; giao diện và vòng đời đều nằm trong app. `PORT` chỉ áp dụng cho bản web chạy bằng `npm start`.
 
-Để tự build: dùng **Windows và Node.js >= 26.9**, cài FFmpeg (có tệp `LICENSE` ở thư mục cha của `bin`), rồi chạy:
+Để tự build: dùng **Windows x64 và Node.js >= 22**, cài FFmpeg (có tệp `LICENSE` ở thư mục cha của `bin`), rồi chạy:
 
 ```powershell
 npm run build:exe
 npm run test:exe
+# Chép cả bộ chạy và EXE ra thư mục gốc dự án:
+npm run build:exe -- --copy-to-root
 ```
 
-Build dùng [Node.js SEA/VFS](https://nodejs.org/api/single-executable-applications.html),
-không tải thư viện npm và chỉ nhúng mã ứng dụng cùng giao diện; không nhúng lịch sử hay video.
-Kết quả nằm trong `dist/TwitchVideoDownloader`, kèm giấy phép Node.js và FFmpeg.
+Build dùng [bản Electron chính thức](https://www.electronjs.org/docs/latest/tutorial/application-distribution),
+ghim phiên bản và SHA-256 trong `package.json`. Lần đầu tải runtime từ GitHub Electron;
+các lần sau dùng cache đã kiểm tra checksum. Không chạy npm install hooks.
+Chỉ đóng gói mã ứng dụng và giao diện; không đóng gói lịch sử hay video.
+Kết quả nằm trong `dist/TwitchVideoDownloader`, kèm giấy phép Electron/Chromium/Node.js và FFmpeg.
+`npm run test:exe` chép bản portable sang thư mục khác, chạy với `PATH` rỗng,
+kiểm tra giao diện thật qua cổng debug chỉ bật trong kiểm thử, và lưu ảnh vào `build/desktop-qa`.
 Tệp EXE hiện chưa ký số. Khi phân phối FFmpeg, cần tuân thủ giấy phép của bản build đi kèm.
 
 ### 1. Khởi chạy 1-Click trên Windows:
